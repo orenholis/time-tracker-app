@@ -49,6 +49,13 @@ fun AuthContent(
     onLogout: () -> Unit = {},
     onRestoreSession: () -> Unit = {},
 ) {
+    val user = state.user
+
+    if (user != null) {
+        TrackScreen(user.email, state.isLoading, state.error, onLogout)
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -59,13 +66,7 @@ fun AuthContent(
     ) {
         Text("CRM Time Tracker", style = MaterialTheme.typography.headlineMedium)
 
-        val user = state.user
-
-        if (user == null) {
-            LoginForm(state.isLoading, onLogin)
-        } else {
-            SignedInContent(user, state.isLoading, onLogout)
-        }
+        LoginForm(state.isLoading, onLogin)
 
         if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
 
@@ -74,13 +75,11 @@ fun AuthContent(
         if (message != null) {
             Text(message, color = MaterialTheme.colorScheme.error)
 
-            if (user == null) {
-                TextButton(
-                    onClick = onRestoreSession,
-                    enabled = !state.isLoading
-                ) {
-                    Text("Znovu ověřit uloženou relaci")
-                }
+            TextButton(
+                onClick = onRestoreSession,
+                enabled = !state.isLoading
+            ) {
+                Text("Znovu ověřit uloženou relaci")
             }
         }
     }
@@ -122,23 +121,6 @@ private fun LoginForm(
         enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
     ) {
         Text("Přihlásit se")
-    }
-}
-
-@Composable
-private fun SignedInContent(
-    user: User,
-    isLoading: Boolean,
-    onLogout: () -> Unit
-) {
-    Text("Přihlášení proběhlo úspěšně.", style = MaterialTheme.typography.titleLarge)
-    Text(user.email)
-
-    Button(
-        onClick = onLogout,
-        enabled = !isLoading
-    ) {
-        Text("Odhlásit se")
     }
 }
 

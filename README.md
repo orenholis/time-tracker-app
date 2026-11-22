@@ -1,12 +1,14 @@
 # CRM Time Tracker
 
-Nativní Android projekt v Kotlinu s Jetpack Compose. Mobilní aplikace nyní obsahuje pouze **přihlášení, obnovení uložené session a odhlášení**. Po přihlášení se zobrazí e-mail uživatele a tlačítko pro odhlášení. Evidence času, projekty, historie, statistiky a navigace mezi nimi jsou ponechané pro vlastní další vývoj.
+Nativní Android projekt v Kotlinu s Jetpack Compose. Obsahuje přihlášení, obnovení uložené session a odhlášení. Po přihlášení se zobrazí obrazovka měření času s výběrem místního ukázkového projektu, názvem a popisem práce. Časovač lze spustit, pozastavit a dokončit; alternativně lze ručně zadat datum a délku práce. Dokončení zobrazí poslední záznam jako místní shrnutí, neukládá ho na server.
+
+Měření zatím používá pouze stav obrazovky (`rememberSaveable` pro běžné obnovení obrazovky), bez API a DataStore. Historie záznamů a statistiky nejsou implementované. Po odhlášení se rozpracované měření odstraní.
 
 ## Transparentnost použití AI
 
 **Mock API je kompletně vygenerované s pomocí AI na základě rozhraní originální aplikace CRM.** Původní aplikace má rozsáhlý backend, který nechci celý zveřejňovat. Vyříznout z něj samostatnou funkční část je poměrně obtížné a psaní API v Node.js není cílem tohoto předmětu. Mock proto slouží pouze k vývoji, testování a hodnocení mobilního klienta bez přístupu do uzavřené firemní sítě. Obsahuje výhradně smyšlená data; produkční backend ani firemní databáze nejsou součástí repozitáře.
 
-Android projekt a přihlašovací základ byly rovněž připravené s pomocí AI. Další funkce aplikace bude autor implementovat samostatně. Dřívější rozsáhlejší implementace je odložená v místním ZIP archivu ve složce `.local-backups/`; záloha je ignorovaná Gitem a není součástí sestavované aplikace.
+Android projekt a přihlašovací základ byly rovněž připravené s pomocí AI. Obrazovka měření byla následně rozpracována autorem a dokončena s pomocí AI; její napojení na datové zdroje zatím není implementované. Dřívější rozsáhlejší implementace je odložená v místním ZIP archivu ve složce `.local-backups/`; záloha je ignorovaná Gitem a není součástí sestavované aplikace.
 
 ## Spuštění
 
@@ -55,7 +57,7 @@ Heslo se neposílá do DataStore. Ukládá se jen přihlašovací cookie `sid`, 
 
 ## Preview a ověření
 
-V `MainActivity.kt` je náhled přihlášení. V `ui/AuthScreen.kt` jsou náhledy přihlašovacího formuláře a obrazovky po přihlášení. Po Gradle Sync vyberte **Split / Design → Build & Refresh**. Preview používá ukázkový stav, takže nevyžaduje ViewModel ani běžící API.
+V `MainActivity.kt` je náhled přihlášení. V `ui/AuthScreen.kt` jsou náhledy přihlašovacího formuláře a obrazovky po přihlášení. Samostatný náhled měření je také v `ui/TrackerScreen.kt`. Po Gradle Sync vyberte **Split / Design → Build & Refresh**. Preview používá ukázkový stav, takže nevyžaduje ViewModel ani běžící API.
 
 Z kořene projektu:
 
