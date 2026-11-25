@@ -1,6 +1,5 @@
 package cz.trexify.timetracker.ui
 
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -40,10 +40,60 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.viewmodel.compose.viewModel
+import cz.trexify.timetracker.data.NewTimeEntry
+import cz.trexify.timetracker.data.Project
+import cz.trexify.timetracker.data.StartTimeEntry
+import cz.trexify.timetracker.data.TimeEntry
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.Instant
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+@Composable
+fun TrackingRoute(
+    email: String,
+    isLoading: Boolean,
+    error: String?,
+    onLogout: () -> Unit,
+    viewModel: TrackingViewModel = viewModel(key = "tracking:$email"),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.loadProjects()
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+        viewModel.loadProjects()
+
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    TrackScreen(
+        email = email,
+        isLoading = isLoading,
+        error = error,
+        onLogout = onLogout,
+        trackingState = state,
+        onReloadProjects = viewModel::loadProjects,
+        onSave = viewModel::save,
+        onStart = viewModel::start,
+        onStop = viewModel::stop,
+        onSaveAcknowledged = viewModel::acknowledgeSave,
+    )
+}
 
 @Composable
 fun TrackScreen(
@@ -51,6 +101,12 @@ fun TrackScreen(
     isLoading: Boolean = false,
     error: String? = null,
     onLogout: () -> Unit = {},
+    trackingState: TrackingUiState = TrackingUiState(),
+    onReloadProjects: () -> Unit = {},
+    onSave: (NewTimeEntry) -> Unit = {},
+    onStart: (StartTimeEntry) -> Unit = {},
+    onStop: () -> Unit = {},
+    onSaveAcknowledged: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -70,7 +126,7 @@ fun TrackScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
 
-                TextButton(onClick = onLogout, enabled = !isLoading) {
+                TextButton(onClick = onLogout, enabled = !isLoading && !trackingState.isSaving) {
                     Text("Odhlásit se")
                 }
             }
@@ -88,7 +144,16 @@ fun TrackScreen(
             )
         }
 
-        TrackContent(Modifier.weight(1f))
+        TrackContent(
+            modifier = Modifier.weight(1f),
+            state = trackingState,
+            enabled = !isLoading,
+            onReloadProjects = onReloadProjects,
+            onSave = onSave,
+            onStart = onStart,
+            onStop = onStop,
+            onSaveAcknowledged = onSaveAcknowledged,
+        )
     }
 }
 
@@ -101,6 +166,12 @@ fun formatElapsedTime(elapsedMillis: Long): String {
     return String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds)
 }
 
+internal fun timerElapsedMillis(entry: TimeEntry, now: Instant = Instant.now()): Long {
+    val start = LocalDateTime.parse(entry.startedAt).atZone(ZoneId.of("Europe/Prague")).toInstant()
+
+    return Duration.between(start, now).toMillis().coerceAtLeast(0)
+}
+
 internal fun manualDurationMillis(hours: String, minutes: String): Long? {
     val parsedHours = if (hours.isEmpty()) 0 else hours.toIntOrNull() ?: return null
     val parsedMinutes = if (minutes.isEmpty()) 0 else minutes.toIntOrNull() ?: return null
@@ -111,73 +182,101 @@ internal fun manualDurationMillis(hours: String, minutes: String): Long? {
 }
 
 @Composable
-fun TrackContent(modifier: Modifier = Modifier) {
-    var isRunning by rememberSaveable { mutableStateOf(false) }
+fun TrackContent(
+    modifier: Modifier = Modifier,
+    state: TrackingUiState = TrackingUiState(),
+    enabled: Boolean = true,
+    onReloadProjects: () -> Unit = {},
+    onSave: (NewTimeEntry) -> Unit = {},
+    onStart: (StartTimeEntry) -> Unit = {},
+    onStop: () -> Unit = {},
+    onSaveAcknowledged: () -> Unit = {},
+) {
     var entryName by rememberSaveable { mutableStateOf("") }
-    var project by rememberSaveable { mutableStateOf("") }
+    var projectId by rememberSaveable { mutableStateOf<Long?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
-    var startedAtMillis by rememberSaveable { mutableLongStateOf(0L) }
     var elapsedMillis by rememberSaveable { mutableLongStateOf(0L) }
     var isManual by rememberSaveable { mutableStateOf(false) }
     var hours by rememberSaveable { mutableStateOf("") }
     var minutes by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var date by rememberSaveable {
+        mutableStateOf(LocalDate.now(ZoneId.of("Europe/Prague")).toString())
+    }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var completedSummary by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val duration = if (isManual) manualDurationMillis(hours, minutes) else elapsedMillis
+    val activeTimer = state.activeTimer
+    val hasTimer = activeTimer != null
+    val duration = manualDurationMillis(hours, minutes)
     val validDate = runCatching { LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE) }.isSuccess
-    val canComplete = entryName.isNotBlank() && project.isNotBlank() &&
-        validDate && duration != null && duration >= 1000
-    val hasTimer = isRunning || elapsedMillis > 0
+    val project = state.projects.find { it.id == projectId }
+    val canOperate = enabled && !state.isSaving && !state.isLoadingProjects &&
+        !state.requiresRefresh && state.savedEntry == null
+    val editable = canOperate && !hasTimer
+    val canStart = editable && project != null && entryName.isNotBlank() && entryName.trim().length <= 255
+    val canComplete = canStart && validDate && duration != null && duration >= 60_000
     val hasDraft = hasTimer || entryName.isNotBlank() || note.isNotBlank() ||
         hours.isNotBlank() || minutes.isNotBlank()
 
-    fun currentElapsedMillis(): Long = if (isRunning) {
-        SystemClock.elapsedRealtime() - startedAtMillis
-    } else {
-        elapsedMillis
-    }
-
-    fun toggleTimer() {
-        if (isRunning) {
-            elapsedMillis = currentElapsedMillis()
-        } else {
-            startedAtMillis = SystemClock.elapsedRealtime() - elapsedMillis
-        }
-
-        isRunning = !isRunning
-    }
-
     fun resetEntry() {
-        isRunning = false
         elapsedMillis = 0
-        startedAtMillis = 0
         entryName = ""
         note = ""
         hours = ""
         minutes = ""
-        date = LocalDate.now().toString()
+        date = LocalDate.now(ZoneId.of("Europe/Prague")).toString()
     }
 
     fun completeEntry() {
-        val finalDuration = if (isManual) duration ?: 0 else currentElapsedMillis()
+        val selectedProject = project ?: return
+        val finalDuration = duration ?: return
+
+        onSave(
+            NewTimeEntry(
+                projectId = selectedProject.id,
+                title = entryName.trim(),
+                note = note.trim().ifBlank { null },
+                startedAt = "${date}T00:00:00",
+                durationMinutes = finalDuration / 60_000,
+            )
+        )
+    }
+
+    fun startTimer() {
+        val selectedProject = project ?: return
+
+        onStart(StartTimeEntry(selectedProject.id, entryName.trim(), note.trim().ifBlank { null }))
+    }
+
+    LaunchedEffect(state.savedEntry?.id) {
+        val saved = state.savedEntry ?: return@LaunchedEffect
 
         completedSummary = buildString {
-            append("$project · ${entryName.trim()}\n$date · ${formatElapsedTime(finalDuration)}")
+            append("${saved.projectName.orEmpty()} · ${saved.title}")
+            append("\n${saved.startedAt.take(10)} · ${formatElapsedTime(saved.durationMinutes * 60_000)}")
 
-            if (note.isNotBlank()) {
-                append("\n${note.trim()}")
+            if (!saved.note.isNullOrBlank()) {
+                append("\n${saved.note}")
             }
         }
 
         resetEntry()
+        onSaveAcknowledged()
     }
 
-    LaunchedEffect(isRunning) {
-        while (isRunning) {
-            elapsedMillis = currentElapsedMillis()
+    LaunchedEffect(activeTimer) {
+        if (activeTimer == null) {
+            elapsedMillis = 0
+            return@LaunchedEffect
+        }
 
+        isManual = false
+        projectId = activeTimer.projectId
+        entryName = activeTimer.title
+        note = activeTimer.note.orEmpty()
+
+        while (true) {
+            elapsedMillis = timerElapsedMillis(activeTimer)
             delay(200)
         }
     }
@@ -195,17 +294,46 @@ fun TrackContent(modifier: Modifier = Modifier) {
             isManual = isManual,
             hasTimer = hasTimer,
             onModeChange = { isManual = it },
+            enabled = editable,
         )
 
+        if (state.isLoadingProjects) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+
+        if (state.projectsError != null) {
+            Text(state.projectsError, color = MaterialTheme.colorScheme.error)
+        } else if (!state.isLoadingProjects && state.projects.isEmpty()) {
+            Text("Nejsou dostupné žádné aktivní projekty.")
+        }
+
+        TextButton(
+            onClick = onReloadProjects,
+            enabled = enabled && !state.isSaving && !state.isLoadingProjects,
+        ) {
+            Text("Obnovit projekty a stav měření")
+        }
+
+        if (state.requiresRefresh && !state.isLoadingProjects) {
+            Text("Před další akcí je potřeba ověřit stav měření na serveru.")
+        }
+
         ProjectPicker(
-            project = project,
-            onProjectChange = { project = it },
+            projects = state.projects,
+            project = project ?: activeTimer?.let {
+                Project(it.projectId ?: 0, it.projectName ?: "Bez projektu", true)
+            },
+            onProjectChange = { projectId = it.id },
+            enabled = editable && !state.isLoadingProjects && state.projects.isNotEmpty(),
         )
 
         OutlinedTextField(
             value = entryName,
             onValueChange = { entryName = it },
             label = { Text("Název záznamu") },
+            enabled = editable,
+            isError = entryName.trim().length > 255,
+            supportingText = { Text("Nejvýše 255 znaků") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -220,13 +348,14 @@ fun TrackContent(modifier: Modifier = Modifier) {
                 onDateChange = { date = it },
                 onHoursChange = { hours = it },
                 onMinutesChange = { minutes = it },
+                enabled = editable,
             )
         } else {
             TimerControls(
-                isRunning = isRunning,
-                hasTimer = hasTimer,
+                isRunning = hasTimer,
                 elapsedMillis = elapsedMillis,
-                onToggle = ::toggleTimer,
+                onToggle = if (hasTimer) onStop else ::startTimer,
+                enabled = if (hasTimer) canOperate else canStart,
             )
         }
 
@@ -234,22 +363,26 @@ fun TrackContent(modifier: Modifier = Modifier) {
             value = note,
             onValueChange = { note = it },
             label = { Text("Popis práce (nepovinný)") },
+            enabled = editable,
             minLines = 2,
             maxLines = 4,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Button(
-            onClick = ::completeEntry,
-            enabled = canComplete,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Dokončit záznam")
+        if (isManual) {
+            Button(
+                onClick = ::completeEntry,
+                enabled = canComplete,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (state.isSaving) "Ukládání…" else "Uložit záznam")
+            }
         }
 
-        if (hasDraft) {
+        if (hasDraft && !hasTimer) {
             TextButton(
                 onClick = { confirmDiscard = true },
+                enabled = editable,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
                 Text("Zahodit rozpracovaný záznam")
@@ -257,14 +390,22 @@ fun TrackContent(modifier: Modifier = Modifier) {
         }
 
         Text(
-            "Záznamy jsou zatím pouze v paměti. Do CRM se neukládají.",
+            "Spuštěné měření běží na serveru i při zavření aplikace. Server délku zaokrouhluje na celé minuty.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        if (state.isSaving) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+
+        if (state.saveError != null) {
+            Text(state.saveError, color = MaterialTheme.colorScheme.error)
+        }
+
         completedSummary?.let { summary ->
             HorizontalDivider()
-            Text("Poslední dokončený záznam", style = MaterialTheme.typography.titleSmall)
+            Text("Poslední uložený záznam", style = MaterialTheme.typography.titleSmall)
             Text(summary)
         }
     }
@@ -285,13 +426,14 @@ private fun EntryModeSelector(
     isManual: Boolean,
     hasTimer: Boolean,
     onModeChange: (Boolean) -> Unit,
+    enabled: Boolean,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { onModeChange(false) }, enabled = isManual) {
+        OutlinedButton(onClick = { onModeChange(false) }, enabled = enabled && isManual) {
             Text("Časovač")
         }
 
-        OutlinedButton(onClick = { onModeChange(true) }, enabled = !isManual && !hasTimer) {
+        OutlinedButton(onClick = { onModeChange(true) }, enabled = enabled && !isManual && !hasTimer) {
             Text("Ruční zadání")
         }
     }
@@ -299,25 +441,28 @@ private fun EntryModeSelector(
 
 @Composable
 private fun ProjectPicker(
-    project: String,
-    onProjectChange: (String) -> Unit,
+    projects: List<Project>,
+    project: Project?,
+    onProjectChange: (Project) -> Unit,
+    enabled: Boolean,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     Column {
         OutlinedButton(
             onClick = { expanded = true },
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(project.ifBlank { "Vyber projekt" })
+            Text(project?.name ?: "Vyber projekt")
         }
 
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            listOf("Ukázkový projekt A", "Ukázkový projekt B").forEach { name ->
+            projects.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(name) },
+                    text = { Text(item.name) },
                     onClick = {
-                        onProjectChange(name)
+                        onProjectChange(item)
                         expanded = false
                     },
                 )
@@ -336,11 +481,13 @@ private fun ManualTimeFields(
     onDateChange: (String) -> Unit,
     onHoursChange: (String) -> Unit,
     onMinutesChange: (String) -> Unit,
+    enabled: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         OutlinedTextField(
             value = date,
             onValueChange = onDateChange,
+            enabled = enabled,
             label = { Text("Datum") },
             supportingText = { Text("RRRR-MM-DD") },
             isError = !validDate,
@@ -353,6 +500,7 @@ private fun ManualTimeFields(
                 value = hours,
                 onValueChange = onHoursChange,
                 label = "Hodiny (0–999)",
+                enabled = enabled,
                 modifier = Modifier.weight(1f),
             )
 
@@ -360,6 +508,7 @@ private fun ManualTimeFields(
                 value = minutes,
                 onValueChange = onMinutesChange,
                 label = "Minuty (0–59)",
+                enabled = enabled,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -378,12 +527,14 @@ private fun DurationField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
+        enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
         modifier = modifier,
@@ -393,19 +544,17 @@ private fun DurationField(
 @Composable
 private fun TimerControls(
     isRunning: Boolean,
-    hasTimer: Boolean,
     elapsedMillis: Long,
     onToggle: () -> Unit,
+    enabled: Boolean,
 ) {
     val action = when {
-        isRunning -> "Pozastavit"
-        hasTimer -> "Pokračovat"
+        isRunning -> "Zastavit a uložit"
         else -> "Spustit"
     }
 
     val status = when {
         isRunning -> "Probíhá měření"
-        hasTimer -> "Pozastaveno"
         else -> "Připraveno ke spuštění"
     }
 
@@ -418,13 +567,14 @@ private fun TimerControls(
     ) {
         Button(
             onClick = onToggle,
+            enabled = enabled,
             shape = CircleShape,
             modifier = Modifier
                 .size(96.dp)
                 .semantics { contentDescription = action },
         ) {
             Text(
-                if (isRunning) "Ⅱ" else "▶",
+                if (isRunning) "■" else "▶",
                 style = MaterialTheme.typography.headlineLarge,
             )
         }
@@ -435,6 +585,7 @@ private fun TimerControls(
             fontFamily = FontFamily.Monospace,
         )
 
+        Text(action, style = MaterialTheme.typography.titleMedium)
         Text(status, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -472,7 +623,11 @@ private fun DiscardEntryDialog(
 private fun TrackPreview() {
     MaterialTheme {
         Surface {
-            TrackScreen()
+            TrackScreen(
+                trackingState = TrackingUiState(
+                    projects = listOf(Project(1, "Ukázkový web", true)),
+                ),
+            )
         }
     }
 }

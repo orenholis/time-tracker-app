@@ -36,6 +36,10 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst { require(configuredApi?.startsWith("https://") == true) { "Release vyžaduje -PapiBaseUrl=https://…/api/" } }
 }
 
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty("mockApiUrl", providers.gradleProperty("mockApiUrl").getOrElse(""))
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.03.00"))
     implementation("androidx.compose.ui:ui")
@@ -51,4 +55,5 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
 }

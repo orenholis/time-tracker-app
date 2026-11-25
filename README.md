@@ -1,14 +1,22 @@
 # CRM Time Tracker
 
-Nativní Android projekt v Kotlinu s Jetpack Compose. Obsahuje přihlášení, obnovení uložené session a odhlášení. Po přihlášení se zobrazí obrazovka měření času s výběrem místního ukázkového projektu, názvem a popisem práce. Časovač lze spustit, pozastavit a dokončit; alternativně lze ručně zadat datum a délku práce. Dokončení zobrazí poslední záznam jako místní shrnutí, neukládá ho na server.
+Nativní Android projekt v Kotlinu s Jetpack Compose. Obsahuje přihlášení, obnovení uložené session a odhlášení. Po přihlášení načítá aktivní projekty z mock CRM a umožňuje uložit časový záznam s názvem a popisem práce.
 
-Měření zatím používá pouze stav obrazovky (`rememberSaveable` pro běžné obnovení obrazovky), bez API a DataStore. Historie záznamů a statistiky nejsou implementované. Po odhlášení se rozpracované měření odstraní.
+Časovač se spouští přes `POST /crm/time-entries/start`. Server uloží začátek a běžící záznam do SQLite; měření tak pokračuje i po pádu aplikace, zavření aplikace nebo vypnutí telefonu. Po spuštění aplikace a při návratu do popředí se projekty a `active_timer` znovu načtou přes `GET /crm/time-tracking/meta`. Aplikace pouze dopočítává zobrazenou délku ze začátku vráceného serverem, nepotřebuje službu běžící na telefonu.
+
+Tlačítko **Zastavit a uložit** zavolá `POST /crm/time-entries/{id}/stop`. Konec i délku určí server. API podporuje spuštění a zastavení, nikoli pauzu; pozastavení a pokračování proto nejsou součástí ovládání. Název, projekt a popis se vyplňují před spuštěním a během měření je nelze měnit. Odhlášení běžící záznam nezastavuje.
+
+Ruční zadání umožňuje vybrat datum a zadat hodiny a minuty. Záznam se ukládá přes `POST /crm/time-entries`. Backend ukládá délku v celých minutách; krátký časovač tak může mít po zastavení délku 0 minut. Shrnutí vždy používá skutečnou odpověď serveru.
+
+Rozpracovaný ruční formulář používá `rememberSaveable`, bez DataStore. Při neúspěšném uložení zůstanou údaje zachované. Při chybě spuštění či zastavení klient nejdříve ověří stav na serveru: obnoví existující běžící timer nebo dohledá již zastavený záznam. Dokud se nepodaří stav ověřit, další ovládání měření je blokované a je dostupné tlačítko **Obnovit projekty a stav měření**. Historie a statistiky zatím nejsou implementované.
+
+Časové údaje API jsou místní časy v pásmu `Europe/Prague`, bez časového offsetu. U časovače určuje začátek i konec server. U ručního záznamu se odesílá vybraný den od 00:00 a zadaná délka.
 
 ## Transparentnost použití AI
 
 **Mock API je kompletně vygenerované s pomocí AI na základě rozhraní originální aplikace CRM.** Původní aplikace má rozsáhlý backend, který nechci celý zveřejňovat. Vyříznout z něj samostatnou funkční část je poměrně obtížné a psaní API v Node.js není cílem tohoto předmětu. Mock proto slouží pouze k vývoji, testování a hodnocení mobilního klienta bez přístupu do uzavřené firemní sítě. Obsahuje výhradně smyšlená data; produkční backend ani firemní databáze nejsou součástí repozitáře.
 
-Android projekt a přihlašovací základ byly rovněž připravené s pomocí AI. Obrazovka měření byla následně rozpracována autorem a dokončena s pomocí AI; její napojení na datové zdroje zatím není implementované. Dřívější rozsáhlejší implementace je odložená v místním ZIP archivu ve složce `.local-backups/`; záloha je ignorovaná Gitem a není součástí sestavované aplikace.
+Android projekt a přihlašovací základ byly rovněž připravené s pomocí AI. Obrazovka měření byla následně rozpracována autorem a dokončena s pomocí AI včetně následného napojení projektů a ukládání záznamů na mock API. Dřívější rozsáhlejší implementace je odložená v místním ZIP archivu ve složce `.local-backups/`; záloha je ignorovaná Gitem a není součástí sestavované aplikace.
 
 ## Spuštění
 
@@ -23,7 +31,7 @@ Android projekt a přihlašovací základ byly rovněž připravené s pomocí A
    ```
 
 5. Proveďte Gradle Sync, vyberte konfiguraci `app`, variantu `debug` a emulátor s API 26 nebo vyšším. Spusťte aplikaci tlačítkem Run.
-6. Přihlaste se jako **demo@example.test / demo1234**. Vyzkoušejte i nesprávné heslo, opětovné otevření aplikace a odhlášení.
+6. Přihlaste se jako **demo@example.test / demo1234**. Po načtení projektů vyberte projekt, zadejte název, použijte **Spustit** a následně **Zastavit a uložit**, případně ručně zadejte čas a použijte **Uložit záznam**. Úspěch potvrdí shrnutí odpovědi serveru. Vyzkoušejte také vypnutí mocku při ukládání a opakování po jeho spuštění; formulář se při chybě nesmaže.
 
 Mock vyžaduje Node.js 22.13+ a při prvním startu automaticky vytvoří SQLite databázi. Nemá externí npm závislosti. Úplný popis backendu včetně testů a konfigurace je v [mock-api/README.md](mock-api/README.md).
 
@@ -49,8 +57,10 @@ Release vyžaduje explicitní HTTPS adresu skutečného API. HTTP je povolené p
 
 ```text
 MainActivity → AuthScreen → AuthViewModel → AuthRepository → AuthApi
-                                                     ↕
-                                         SessionCookies + SessionStore
+                       ↘ TrackingRoute → TrackingViewModel → TrackingRepository → TrackingApi
+
+AuthApi + TrackingApi → společný CrmClient a SessionCookies
+AuthRepository → SessionStore (uložení cookie)
 ```
 
 Heslo se neposílá do DataStore. Ukládá se jen přihlašovací cookie `sid`, oddělená podle adresy API. Její platnost při dalším spuštění ověřuje server. Zálohování dat aplikace je vypnuté a explicitní pravidla vylučují přenos uložené session.
@@ -65,6 +75,12 @@ Z kořene projektu:
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Jednotkové testy `SessionCookiesTest` ověřují omezení cookie podle hostitele, cesty a HTTPS, obnovení uložené cookie, její nahrazení a smazání serverem i ignorování expirované cookie. Backend má vlastní nezávislé testy spouštěné pomocí `npm test` v adresáři `mock-api`.
+Jednotkové testy `SessionCookiesTest` ověřují omezení cookie podle hostitele, cesty a HTTPS, obnovení uložené cookie, její nahrazení a smazání serverem i ignorování expirované cookie. Testy měření ověřují formátování a obnovení délky ze serverového začátku, validaci vstupů, načítání aktivních projektů, obnovení timeru novým ViewModelem, zotavení ze ztracené odpovědi při startu i stopu a blokování souběžných požadavků. Backend má vlastní nezávislé testy spouštěné pomocí `npm test` v adresáři `mock-api`.
+
+Integrační test klienta vyžaduje běžící mock API. Spouští přihlášení, načtení projektů, start timeru, jeho obnovení novou instancí klienta s uloženou cookie, zastavení stejného ID, uložení ručních záznamů a kontrolu odmítnutí po odhlášení. Vytvořené záznamy v závěru smaže. Používejte testovací databázi; bez vlastnosti `mockApiUrl` je tento test přeskočený:
+
+```sh
+./gradlew :app:testDebugUnitTest -PmockApiUrl=http://127.0.0.1:8080/api/
+```
 
 Použité verze odpovídají [kompatibilitě AGP 8.9](https://developer.android.com/build/releases/agp-8-9-0-release-notes) a [Gradlu 8.11.1](https://docs.gradle.org/8.11.1/userguide/compatibility.html). Nastavení JDK popisuje [dokumentace Androidu](https://developer.android.com/build/jdks).

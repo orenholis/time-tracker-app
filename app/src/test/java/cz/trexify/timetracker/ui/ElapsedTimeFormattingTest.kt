@@ -23,4 +23,15 @@ class ElapsedTimeFormattingTest {
     fun durationDoesNotWrapAtMidnight() {
         assertEquals("25:01:01", formatElapsedTime(90_061_000L))
     }
+
+    @Test
+    fun serverStartDeterminesElapsedTimeAfterReopening() {
+        val entry = cz.trexify.timetracker.data.TimeEntry(
+            1, 1, "Web", "Práce", null, "2026-11-25T10:00:00", 0, true
+        )
+
+        assertEquals(3_600_000L, timerElapsedMillis(entry, java.time.Instant.parse("2026-11-25T10:00:00Z")))
+        assertEquals(0L, timerElapsedMillis(entry, java.time.Instant.parse("2026-11-25T08:59:00Z")))
+    }
+
 }

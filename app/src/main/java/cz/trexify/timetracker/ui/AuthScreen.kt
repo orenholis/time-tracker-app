@@ -34,12 +34,18 @@ import cz.trexify.timetracker.data.User
 fun AuthScreen(viewModel: AuthViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    AuthContent(
-        state,
-        viewModel::login,
-        viewModel::logout,
-        viewModel::restoreSession
-    )
+    val user = state.user
+
+    if (user != null) {
+        TrackingRoute(user.email, state.isLoading, state.error, viewModel::logout)
+    } else {
+        AuthContent(
+            state,
+            viewModel::login,
+            viewModel::logout,
+            viewModel::restoreSession
+        )
+    }
 }
 
 @Composable
