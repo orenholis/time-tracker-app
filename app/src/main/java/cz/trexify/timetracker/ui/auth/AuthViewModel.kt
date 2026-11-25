@@ -1,7 +1,6 @@
-package cz.trexify.timetracker.ui
+package cz.trexify.timetracker.ui.auth
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.JsonParser
 import cz.trexify.timetracker.data.AuthRepository
@@ -20,8 +19,7 @@ data class AuthUiState(
     val error: String? = null,
 )
 
-class AuthViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = AuthRepository(application)
+class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
 
     private val mutableState = MutableStateFlow(AuthUiState())
     val state = mutableState.asStateFlow()

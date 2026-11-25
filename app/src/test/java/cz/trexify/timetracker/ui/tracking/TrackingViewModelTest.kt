@@ -1,4 +1,4 @@
-package cz.trexify.timetracker.ui
+package cz.trexify.timetracker.ui.tracking
 
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.Project

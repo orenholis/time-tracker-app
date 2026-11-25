@@ -8,7 +8,7 @@ Tlačítko **Zastavit a uložit** zavolá `POST /crm/time-entries/{id}/stop`. Ko
 
 Ruční zadání umožňuje vybrat datum a zadat hodiny a minuty. Záznam se ukládá přes `POST /crm/time-entries`. Backend ukládá délku v celých minutách; krátký časovač tak může mít po zastavení délku 0 minut. Shrnutí vždy používá skutečnou odpověď serveru.
 
-Rozpracovaný ruční formulář používá `rememberSaveable`, bez DataStore. Při neúspěšném uložení zůstanou údaje zachované. Při chybě spuštění či zastavení klient nejdříve ověří stav na serveru: obnoví existující běžící timer nebo dohledá již zastavený záznam. Dokud se nepodaří stav ověřit, další ovládání měření je blokované a je dostupné tlačítko **Obnovit projekty a stav měření**. Historie a statistiky zatím nejsou implementované.
+Rozpracovaný ruční formulář používá `rememberSaveable`, bez DataStore. Při neúspěšném uložení zůstanou údaje zachované. Při chybě spuštění či zastavení klient nejdříve ověří stav na serveru: obnoví existující běžící timer nebo dohledá již zastavený záznam. Aplikace automaticky obnovuje spojení; po návratu do popředí a následně každých deset sekund načte aktuální stav. Dokud není stav ověřený, akce měření jsou dočasně nedostupné. Běžné rozhraní neobsahuje ruční obnovování ani technické pokyny k synchronizaci. Historie a statistiky zatím nejsou implementované.
 
 Časové údaje API jsou místní časy v pásmu `Europe/Prague`, bez časového offsetu. U časovače určuje začátek i konec server. U ručního záznamu se odesílá vybraný den od 00:00 a zadaná délka.
 
@@ -21,7 +21,7 @@ Android projekt a přihlašovací základ byly rovněž připravené s pomocí A
 ## Spuštění
 
 1. Otevřete kořen projektu v kompatibilním Android Studiu (Meerkat 2024.3.1 nebo novějším). Projekt používá AGP 8.9.2, Gradle 8.11.1, Kotlin 2.1.10 a SDK 35; minimální Android je API 26.
-2. Pro Gradle doporučujeme JDK 17 nebo 21. Sestavení je ověřené i s lokálním JDK 18. JDK 25 není s Gradlem 8.11.1 kompatibilní. Nastavení **Gradle JDK** je oddělené od nastavení **Project SDK**. Pro první synchronizaci vypněte Gradle Offline Mode.
+2. Pro Gradle doporučujeme JDK 17 nebo 21. Aktuální sestavení je ověřené s JDK 17. JDK 25 není s Gradlem 8.11.1 kompatibilní. Nastavení **Gradle JDK** je oddělené od nastavení **Project SDK**. Pro první synchronizaci vypněte Gradle Offline Mode.
 3. V SDK Manageru nainstalujte SDK Platform 35, Build Tools 35.0.0, Platform-Tools a Android Emulator. Cesta k SDK je v ignorovaném `local.properties`.
 4. V terminálu z kořene projektu spusťte mock:
 
@@ -56,18 +56,27 @@ Release vyžaduje explicitní HTTPS adresu skutečného API. HTTP je povolené p
 ## Jak přihlášení funguje
 
 ```text
-MainActivity → AuthScreen → AuthViewModel → AuthRepository → AuthApi
-                       ↘ TrackingRoute → TrackingViewModel → TrackingRepository → TrackingApi
+TimeTrackerApplication → AppContainer
+                         ├── CrmClient (jeden HTTP klient a cookie jar)
+                         ├── SessionStore
+                         ├── AuthRepository
+                         └── TrackingRepository
 
-AuthApi + TrackingApi → společný CrmClient a SessionCookies
-AuthRepository → SessionStore (uložení cookie)
+MainActivity → AppRoot → AuthScreen → AuthViewModel → AuthRepository
+                      ↘ TrackingRoute → TrackingScreen → TrackingViewModel → TrackingRepository
 ```
 
 Heslo se neposílá do DataStore. Ukládá se jen přihlašovací cookie `sid`, oddělená podle adresy API. Její platnost při dalším spuštění ověřuje server. Zálohování dat aplikace je vypnuté a explicitní pravidla vylučují přenos uložené session.
 
+## Uspořádání aplikace
+
+`AppContainer` se vytváří jednou v `TimeTrackerApplication` a sestavuje společné závislosti. Repository ani ViewModely si nevytvářejí vlastní HTTP klienty nebo další repository; závislosti dostávají v konstruktoru. `AppRoot` vytváří ViewModely pomocí jejich factories.
+
+UI je rozdělené do `ui/auth` a `ui/tracking`. `TrackingScreen` skládá obrazovku; podsložky `manual` a `timer` obsahují ruční formulář a serverový časovač včetně jejich pomocných funkcí. Ve `shared/EntryForm.kt` jsou pouze části používané oběma formuláři: společná pole, stav rozepsaného záznamu a zahození formuláře. Hlavička a shrnutí zůstávají přímo v `TrackingScreen.kt`. Lokálně se uchovávají jen rozepsané formuláře a volba režimu. Údaje běžícího timeru se čtou přímo ze serverového záznamu; průběžně aktualizovaný čas slouží pouze k jeho vykreslení.
+
 ## Preview a ověření
 
-V `MainActivity.kt` je náhled přihlášení. V `ui/AuthScreen.kt` jsou náhledy přihlašovacího formuláře a obrazovky po přihlášení. Samostatný náhled měření je také v `ui/TrackerScreen.kt`. Po Gradle Sync vyberte **Split / Design → Build & Refresh**. Preview používá ukázkový stav, takže nevyžaduje ViewModel ani běžící API.
+V `MainActivity.kt` a `ui/auth/AuthScreen.kt` je náhled přihlášení. Náhled měření je v `ui/tracking/TrackingScreen.kt`. Po Gradle Sync vyberte **Split / Design → Build & Refresh**. Preview používá ukázkový stav, takže nevyžaduje ViewModel ani běžící API.
 
 Z kořene projektu:
 

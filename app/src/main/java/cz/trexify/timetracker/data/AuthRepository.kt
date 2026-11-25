@@ -1,11 +1,11 @@
 package cz.trexify.timetracker.data
 
-import android.content.Context
 import retrofit2.HttpException
 
-class AuthRepository(context: Context) {
-    private val store = SessionStore(context.applicationContext)
-    private val client = CrmClient.shared
+class AuthRepository(
+    private val store: SessionStore,
+    private val client: CrmClient,
+) {
     private val cookies = client.cookies
     private val url = client.url
     private val api = client.retrofit.create(AuthApi::class.java)

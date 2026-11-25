@@ -8,9 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import cz.trexify.timetracker.ui.AuthContent
-import cz.trexify.timetracker.ui.AuthScreen
-import cz.trexify.timetracker.ui.AuthUiState
+import cz.trexify.timetracker.ui.AppRoot
+import cz.trexify.timetracker.ui.auth.AuthContent
+import cz.trexify.timetracker.ui.auth.AuthUiState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    AuthScreen()
+                    AppRoot((application as TimeTrackerApplication).container)
                 }
             }
         }

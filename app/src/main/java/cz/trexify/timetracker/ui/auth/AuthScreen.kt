@@ -1,4 +1,4 @@
-package cz.trexify.timetracker.ui
+package cz.trexify.timetracker.ui.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,41 +27,24 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import cz.trexify.timetracker.data.User
 
 @Composable
-fun AuthScreen(viewModel: AuthViewModel = viewModel()) {
+fun AuthScreen(viewModel: AuthViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val user = state.user
-
-    if (user != null) {
-        TrackingRoute(user.email, state.isLoading, state.error, viewModel::logout)
-    } else {
-        AuthContent(
-            state,
-            viewModel::login,
-            viewModel::logout,
-            viewModel::restoreSession
-        )
-    }
+    AuthContent(
+        state = state,
+        onLogin = viewModel::login,
+        onRestoreSession = viewModel::restoreSession,
+    )
 }
 
 @Composable
 fun AuthContent(
     state: AuthUiState,
     onLogin: (String, String) -> Unit = { _, _ -> },
-    onLogout: () -> Unit = {},
     onRestoreSession: () -> Unit = {},
 ) {
-    val user = state.user
-
-    if (user != null) {
-        TrackScreen(user.email, state.isLoading, state.error, onLogout)
-        return
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -74,7 +57,9 @@ fun AuthContent(
 
         LoginForm(state.isLoading, onLogin)
 
-        if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.isLoading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
 
         val message = state.error
 
@@ -88,6 +73,20 @@ fun AuthContent(
                 Text("Znovu ověřit uloženou relaci")
             }
         }
+    }
+}
+
+@Preview(
+    name = "Přihlášení",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    apiLevel = 35
+)
+@Composable
+private fun LoginPreview() {
+    MaterialTheme {
+        AuthContent(AuthUiState())
     }
 }
 
@@ -127,37 +126,5 @@ private fun LoginForm(
         enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
     ) {
         Text("Přihlásit se")
-    }
-}
-
-@Preview(
-    name = "Přihlášení",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844,
-    apiLevel = 35
-)
-@Composable
-private fun LoginPreview() {
-    MaterialTheme {
-        AuthContent(AuthUiState())
-    }
-}
-
-@Preview(
-    name = "Přihlášený uživatel",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844,
-    apiLevel = 35
-)
-@Composable
-private fun SignedInPreview() {
-    MaterialTheme {
-        AuthContent(
-            AuthUiState(
-                user = User(1, "demo@example.test", "Demo", "Uživatel")
-            )
-        )
     }
 }

@@ -1,7 +1,7 @@
 package cz.trexify.timetracker.data
 
 class TrackingRepository(
-    private val api: TrackingApi = CrmClient.shared.retrofit.create(TrackingApi::class.java),
+    private val api: TrackingApi,
 ) {
     suspend fun metadata(): TrackingMetadata {
         val metadata = api.metadata()

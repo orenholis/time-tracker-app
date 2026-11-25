@@ -1,4 +1,4 @@
-package cz.trexify.timetracker.ui
+package cz.trexify.timetracker.ui.tracking
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

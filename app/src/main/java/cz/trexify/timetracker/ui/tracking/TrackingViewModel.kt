@@ -1,4 +1,4 @@
-package cz.trexify.timetracker.ui
+package cz.trexify.timetracker.ui.tracking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,10 +24,11 @@ data class TrackingUiState(
     val isSaving: Boolean = false,
     val saveError: String? = null,
     val savedEntry: TimeEntry? = null,
+    val lastSavedEntry: TimeEntry? = null,
 )
 
 class TrackingViewModel(
-    private val repository: TrackingRepository = TrackingRepository(),
+    private val repository: TrackingRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(TrackingUiState())
     val state = mutableState.asStateFlow()
@@ -65,7 +66,7 @@ class TrackingViewModel(
 
         runOperation(reconcileTimer = true) {
             val saved = repository.stop(active.id)
-            mutableState.update { it.copy(activeTimer = null, savedEntry = saved) }
+            mutableState.update { it.copy(activeTimer = null, savedEntry = saved, lastSavedEntry = saved) }
         }
     }
 
@@ -74,7 +75,7 @@ class TrackingViewModel(
 
         runOperation {
             val saved = repository.save(entry)
-            mutableState.update { it.copy(savedEntry = saved) }
+            mutableState.update { it.copy(savedEntry = saved, lastSavedEntry = saved) }
         }
     }
 
@@ -127,6 +128,7 @@ class TrackingViewModel(
                 requiresRefresh = false,
                 projectsError = null,
                 savedEntry = stopped ?: it.savedEntry,
+                lastSavedEntry = stopped ?: it.lastSavedEntry,
                 saveError = if (stopped != null) null else it.saveError,
             )
         }
@@ -136,11 +138,11 @@ class TrackingViewModel(
         is HttpException -> when (error.code()) {
             401, 403 -> "Relace vypršela nebo nemáš oprávnění. Přihlas se znovu."
             400 -> "API odmítlo požadavek. Zkontroluj údaje a aktuální stav měření."
-            404 -> "Projekt nebo záznam nebyl nalezen. Znovu načti stav ze serveru."
+            404 -> "Projekt nebo záznam už není dostupný."
             else -> "Chyba API (${error.code()}). Zkus akci zopakovat."
         }
 
-        is IOException -> "API není dostupné. Zkontroluj připojení a spuštění mock serveru."
+        is IOException -> "Nepodařilo se připojit. Zkontroluj připojení k internetu."
         is IllegalArgumentException -> error.message ?: "Zkontroluj vyplněné údaje."
         else -> "Operace se nezdařila. Zkus ji zopakovat."
     }

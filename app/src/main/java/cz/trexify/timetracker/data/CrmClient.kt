@@ -1,6 +1,5 @@
 package cz.trexify.timetracker.data
 
-import cz.trexify.timetracker.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -23,7 +22,4 @@ class CrmClient(baseUrl: String) {
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
-    companion object {
-        val shared: CrmClient by lazy { CrmClient(BuildConfig.API_BASE_URL) }
-    }
 }
