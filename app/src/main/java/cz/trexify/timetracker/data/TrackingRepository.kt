@@ -3,15 +3,7 @@ package cz.trexify.timetracker.data
 class TrackingRepository(
     private val api: TrackingApi,
 ) {
-    suspend fun metadata(): TrackingMetadata {
-        val metadata = api.metadata()
-
-        return metadata.copy(
-            projects = metadata.projects.filter { it.isActive }.sortedBy { it.name.lowercase() }
-        )
-    }
-
-    suspend fun projects(): List<Project> = metadata().projects
+    suspend fun metadata(): TrackingMetadata = api.metadata()
 
     suspend fun start(entry: StartTimeEntry): TimeEntry {
         validateDetails(entry.projectId, entry.title)

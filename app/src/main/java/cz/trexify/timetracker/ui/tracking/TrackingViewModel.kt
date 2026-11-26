@@ -2,8 +2,8 @@ package cz.trexify.timetracker.ui.tracking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.NewTimeEntry
-import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.data.TrackingRepository
@@ -12,15 +12,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
-import java.io.IOException
 
 data class TrackingUiState(
-    val projects: List<Project> = emptyList(),
     val activeTimer: TimeEntry? = null,
     val requiresRefresh: Boolean = true,
-    val isLoadingProjects: Boolean = false,
-    val projectsError: String? = null,
+    val isRefreshing: Boolean = false,
+    val refreshError: String? = null,
     val isSaving: Boolean = false,
     val saveError: String? = null,
     val savedEntry: TimeEntry? = null,
@@ -33,10 +30,10 @@ class TrackingViewModel(
     private val mutableState = MutableStateFlow(TrackingUiState())
     val state = mutableState.asStateFlow()
 
-    fun loadProjects() {
-        if (mutableState.value.isLoadingProjects || mutableState.value.isSaving) return
+    fun refreshTracking() {
+        if (mutableState.value.isRefreshing || mutableState.value.isSaving) return
 
-        mutableState.update { it.copy(isLoadingProjects = true, projectsError = null) }
+        mutableState.update { it.copy(isRefreshing = true, refreshError = null) }
 
         viewModelScope.launch {
             try {
@@ -44,9 +41,9 @@ class TrackingViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                mutableState.update { it.copy(projectsError = errorMessage(error), requiresRefresh = true) }
+                mutableState.update { it.copy(refreshError = errorMessage(error), requiresRefresh = true) }
             } finally {
-                mutableState.update { it.copy(isLoadingProjects = false) }
+                mutableState.update { it.copy(isRefreshing = false) }
             }
         }
     }
@@ -85,7 +82,7 @@ class TrackingViewModel(
 
     private fun runOperation(reconcileTimer: Boolean = false, action: suspend () -> Unit) {
         val current = state.value
-        if (current.isSaving || current.isLoadingProjects || current.savedEntry != null) return
+        if (current.isSaving || current.isRefreshing || current.savedEntry != null) return
 
         mutableState.update { it.copy(isSaving = true, saveError = null) }
 
@@ -123,27 +120,13 @@ class TrackingViewModel(
 
         mutableState.update {
             it.copy(
-                projects = metadata.projects,
                 activeTimer = metadata.activeTimer,
                 requiresRefresh = false,
-                projectsError = null,
+                refreshError = null,
                 savedEntry = stopped ?: it.savedEntry,
                 lastSavedEntry = stopped ?: it.lastSavedEntry,
                 saveError = if (stopped != null) null else it.saveError,
             )
         }
-    }
-
-    private fun errorMessage(error: Exception): String = when (error) {
-        is HttpException -> when (error.code()) {
-            401, 403 -> "Relace vypršela nebo nemáš oprávnění. Přihlas se znovu."
-            400 -> "API odmítlo požadavek. Zkontroluj údaje a aktuální stav měření."
-            404 -> "Projekt nebo záznam už není dostupný."
-            else -> "Chyba API (${error.code()}). Zkus akci zopakovat."
-        }
-
-        is IOException -> "Nepodařilo se připojit. Zkontroluj připojení k internetu."
-        is IllegalArgumentException -> error.message ?: "Zkontroluj vyplněné údaje."
-        else -> "Operace se nezdařila. Zkus ji zopakovat."
     }
 }

@@ -54,7 +54,11 @@ interface TrackingApi {
     suspend fun stop(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): TimeEntry
 
     @GET("crm/time-entries")
-    suspend fun entries(@Query("from") from: String, @Query("to") to: String): List<TimeEntry>
+    suspend fun entries(
+        @Query("from") from: String,
+        @Query("to") to: String,
+        @Query("project_id") projectId: Long? = null,
+    ): List<TimeEntry>
 
     @POST("crm/time-entries")
     suspend fun createEntry(@Body entry: NewTimeEntry): TimeEntry

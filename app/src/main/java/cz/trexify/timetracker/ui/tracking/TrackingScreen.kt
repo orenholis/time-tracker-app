@@ -40,6 +40,8 @@ import kotlinx.coroutines.delay
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
+import cz.trexify.timetracker.ui.projects.ProjectsUiState
+import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.tracking.manual.ManualEntryForm
 import cz.trexify.timetracker.ui.tracking.timer.TimerEntryForm
 
@@ -47,6 +49,7 @@ import cz.trexify.timetracker.ui.tracking.timer.TimerEntryForm
 internal fun TrackingRoute(
     container: AppContainer,
     userId: Long,
+    projectsViewModel: ProjectsViewModel,
     isLoading: Boolean,
     error: String?,
 ) {
@@ -56,12 +59,17 @@ internal fun TrackingRoute(
     }
     val model: TrackingViewModel = viewModel(key = "tracking:$userId", factory = factory)
     val state by model.state.collectAsStateWithLifecycle()
+    val projectsState by projectsViewModel.state.collectAsStateWithLifecycle()
 
     TrackingScreen(
         isLoading = isLoading,
         error = error,
         state = state,
-        onRefresh = model::loadProjects,
+        projectsState = projectsState,
+        onRefresh = {
+            projectsViewModel.loadProjects()
+            model.refreshTracking()
+        },
         onSave = model::save,
         onStart = model::start,
         onStop = model::stop,
@@ -74,6 +82,7 @@ fun TrackingScreen(
     isLoading: Boolean = false,
     error: String? = null,
     state: TrackingUiState = TrackingUiState(),
+    projectsState: ProjectsUiState = ProjectsUiState(),
     onRefresh: (() -> Unit)? = null,
     onSave: (NewTimeEntry) -> Unit = {},
     onStart: (StartTimeEntry) -> Unit = {},
@@ -97,8 +106,9 @@ fun TrackingScreen(
     var manualMode by rememberSaveable { mutableStateOf(false) }
     val hasTimer = state.activeTimer != null
     val showManual = manualMode && !hasTimer
-    val canOperate = !isLoading && !state.isSaving && !state.isLoadingProjects &&
-        !state.requiresRefresh && state.savedEntry == null
+    val projects = projectsState.projects.filter { it.isActive }
+    val canOperate = !isLoading && !state.isSaving && !state.isRefreshing &&
+        !state.requiresRefresh && state.savedEntry == null && projectsState.isLoaded && !projectsState.isLoading
 
     LaunchedEffect(state.savedEntry?.id) {
         if (state.savedEntry != null) onSaveAcknowledged()
@@ -132,16 +142,16 @@ fun TrackingScreen(
             }
         }
 
-        if (isLoading || state.isSaving || state.requiresRefresh) {
+        if (isLoading || state.isSaving || state.requiresRefresh || projectsState.isLoading) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
-        val message = error ?: state.projectsError ?: state.saveError
+        val message = error ?: projectsState.error ?: state.refreshError ?: state.saveError
         if (message != null) {
             Text(message, color = MaterialTheme.colorScheme.error)
         }
 
-        if (!state.requiresRefresh && state.projects.isEmpty()) {
+        if (projectsState.isLoaded && projects.isEmpty()) {
             Text("Nejsou dostupné žádné aktivní projekty.")
         }
 
@@ -150,9 +160,9 @@ fun TrackingScreen(
 
             drafts.SaveableStateProvider(if (showManual) "manual" else "timer") {
                 if (showManual) {
-                    ManualEntryForm(state.projects, canOperate, onSave)
+                    ManualEntryForm(projects, canOperate, onSave)
                 } else {
-                    TimerEntryForm(state.projects, state.activeTimer, canOperate, onStart, onStop)
+                    TimerEntryForm(projects, state.activeTimer, canOperate, onStart, onStop)
                 }
             }
         }

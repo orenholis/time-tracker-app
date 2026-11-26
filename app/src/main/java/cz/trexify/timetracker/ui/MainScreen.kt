@@ -10,12 +10,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.ui.auth.AuthUiState
@@ -23,6 +28,9 @@ import cz.trexify.timetracker.ui.components.AppFooter
 import cz.trexify.timetracker.ui.components.AppHeaderContent
 import cz.trexify.timetracker.ui.components.AppScreen
 import cz.trexify.timetracker.ui.history.HistoryScreen
+import cz.trexify.timetracker.ui.projects.ProjectsUiState
+import cz.trexify.timetracker.ui.projects.ProjectsViewModel
+import cz.trexify.timetracker.ui.statistics.StatisticsRoute
 import cz.trexify.timetracker.ui.statistics.StatisticsScreen
 import cz.trexify.timetracker.ui.tracking.TrackingRoute
 import cz.trexify.timetracker.ui.tracking.TrackingScreen
@@ -36,6 +44,15 @@ fun MainScreen(
 ) {
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Tracking) }
     val screens = rememberSaveableStateHolder()
+    val userId = authState.user?.id ?: return
+    val projectsFactory = remember(container) {
+        viewModelFactory { initializer { ProjectsViewModel(container.projectsRepository) } }
+    }
+    val projects: ProjectsViewModel = viewModel(key = "projects:$userId", factory = projectsFactory)
+
+    LaunchedEffect(projects, currentScreen) {
+        if (currentScreen != AppScreen.History) projects.loadProjects()
+    }
 
     MainScreenLayout(
         header = {
@@ -52,12 +69,13 @@ fun MainScreen(
             when (currentScreen) {
                 AppScreen.Tracking -> TrackingRoute(
                     container = container,
-                    userId = authState.user?.id ?: return@SaveableStateProvider,
+                    userId = userId,
+                    projectsViewModel = projects,
                     isLoading = authState.isLoading,
                     error = authState.error,
                 )
                 AppScreen.History -> HistoryScreen()
-                AppScreen.Statistics -> StatisticsScreen()
+                AppScreen.Statistics -> StatisticsRoute(container, userId, projects)
             }
         }
     }
@@ -108,8 +126,11 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
             when (currentScreen) {
                 AppScreen.Tracking -> TrackingScreen(
                     state = TrackingUiState(
-                        projects = listOf(Project(1, "Ukázkový web", true)),
                         requiresRefresh = false,
+                    ),
+                    projectsState = ProjectsUiState(
+                        projects = listOf(Project(1, "Ukázkový web", true)),
+                        isLoaded = true,
                     ),
                 )
                 AppScreen.History -> HistoryScreen()
