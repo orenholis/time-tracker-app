@@ -16,41 +16,70 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.data.Project
-import cz.trexify.timetracker.data.User
 import cz.trexify.timetracker.ui.auth.AuthUiState
 import cz.trexify.timetracker.ui.components.AppFooter
 import cz.trexify.timetracker.ui.components.AppHeaderContent
 import cz.trexify.timetracker.ui.components.AppScreen
 import cz.trexify.timetracker.ui.history.HistoryScreen
 import cz.trexify.timetracker.ui.statistics.StatisticsScreen
+import cz.trexify.timetracker.ui.tracking.TrackingRoute
 import cz.trexify.timetracker.ui.tracking.TrackingScreen
 import cz.trexify.timetracker.ui.tracking.TrackingUiState
 
 @Composable
 fun MainScreen(
+    container: AppContainer,
     authState: AuthUiState,
     onLogout: () -> Unit = {},
-    initialScreen: AppScreen = AppScreen.Tracking,
-    trackingContent: @Composable () -> Unit,
 ) {
-    var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
+    var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Tracking) }
     val screens = rememberSaveableStateHolder()
 
+    MainScreenLayout(
+        header = {
+            AppHeaderContent(
+                email = authState.user?.email.orEmpty(),
+                logoutEnabled = !authState.isLoading,
+                onLogout = onLogout,
+            )
+        },
+        selectedScreen = currentScreen,
+        onScreenSelected = { currentScreen = it },
+    ) {
+        screens.SaveableStateProvider(currentScreen.name) {
+            when (currentScreen) {
+                AppScreen.Tracking -> TrackingRoute(
+                    container = container,
+                    userId = authState.user?.id ?: return@SaveableStateProvider,
+                    isLoading = authState.isLoading,
+                    error = authState.error,
+                )
+                AppScreen.History -> HistoryScreen()
+                AppScreen.Statistics -> StatisticsScreen()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainScreenLayout(
+    header: @Composable () -> Unit,
+    selectedScreen: AppScreen,
+    onScreenSelected: (AppScreen) -> Unit,
+    content: @Composable () -> Unit,
+) {
     Scaffold(
         topBar = {
             Surface(color = MaterialTheme.colorScheme.surface) {
-                AppHeaderContent(
-                    email = authState.user?.email.orEmpty(),
-                    logoutEnabled = !authState.isLoading,
-                    onLogout = onLogout,
-                )
+                header()
             }
         },
         bottomBar = {
             AppFooter(
-                selectedScreen = currentScreen,
-                onScreenSelected = { currentScreen = it },
+                selectedScreen = selectedScreen,
+                onScreenSelected = onScreenSelected,
             )
         },
     ) { innerPadding ->
@@ -61,36 +90,36 @@ fun MainScreen(
                 .consumeWindowInsets(innerPadding)
                 .imePadding(),
         ) {
-            screens.SaveableStateProvider(currentScreen.name) {
-                when (currentScreen) {
-                    AppScreen.Tracking -> trackingContent()
-                    AppScreen.History -> HistoryScreen()
-                    AppScreen.Statistics -> StatisticsScreen()
-                }
-            }
+            content()
         }
     }
 }
 
 @Composable
 internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Tracking) {
+    var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
+
     MaterialTheme {
-        MainScreen(
-            authState = AuthUiState(user = User(1, "demo@example.test", "Demo", "Uživatel")),
-            initialScreen = initialScreen,
-            trackingContent = {
-                TrackingScreen(
+        MainScreenLayout(
+            header = { AppHeaderContent(email = "demo@example.test") },
+            selectedScreen = currentScreen,
+            onScreenSelected = { currentScreen = it },
+        ) {
+            when (currentScreen) {
+                AppScreen.Tracking -> TrackingScreen(
                     state = TrackingUiState(
                         projects = listOf(Project(1, "Ukázkový web", true)),
                         requiresRefresh = false,
                     ),
                 )
-            },
-        )
+                AppScreen.History -> HistoryScreen()
+                AppScreen.Statistics -> StatisticsScreen()
+            }
+        }
     }
 }
 
-@Preview(showBackground = true, widthDp = 390)
+@Preview(name = "Hlavička", showBackground = true, widthDp = 390)
 @Composable
 private fun AppHeaderPreview() {
     MaterialTheme {

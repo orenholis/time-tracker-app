@@ -1,4 +1,7 @@
 package cz.trexify.timetracker.ui.history
+import androidx.compose.ui.tooling.preview.Preview
+import cz.trexify.timetracker.ui.MainScreenPreviewContent
+import cz.trexify.timetracker.ui.components.AppScreen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -6,10 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import cz.trexify.timetracker.ui.MainScreenPreviewContent
 import androidx.compose.ui.unit.dp
-import cz.trexify.timetracker.ui.components.AppScreen
 
 @Composable
 fun HistoryScreen() {
@@ -21,8 +21,8 @@ fun HistoryScreen() {
     }
 }
 
-@Preview(name = "Obrazovka historie", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
+@Preview(name = "Historie s hlavičkou a navigací", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
 @Composable
 private fun HistoryPreview() {
-    MainScreenPreviewContent(initialScreen = AppScreen.History)
+    MainScreenPreviewContent(AppScreen.History)
 }

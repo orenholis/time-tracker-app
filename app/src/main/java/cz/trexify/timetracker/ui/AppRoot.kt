@@ -10,7 +10,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.ui.auth.AuthScreen
 import cz.trexify.timetracker.ui.auth.AuthViewModel
-import cz.trexify.timetracker.ui.tracking.TrackingRoute
 
 @Composable
 fun AppRoot(container: AppContainer) {
@@ -24,13 +23,6 @@ fun AppRoot(container: AppContainer) {
     if (user == null) {
         AuthScreen(auth)
     } else {
-        MainScreen(authState = state, onLogout = auth::logout) {
-            TrackingRoute(
-                userId = user.id,
-                repository = container.trackingRepository,
-                isLoading = state.isLoading,
-                error = state.error,
-            )
-        }
+        MainScreen(container = container, authState = state, onLogout = auth::logout)
     }
 }

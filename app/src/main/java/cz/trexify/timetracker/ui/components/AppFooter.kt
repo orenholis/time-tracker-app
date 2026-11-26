@@ -1,4 +1,9 @@
 package cz.trexify.timetracker.ui.components
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,13 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import cz.trexify.timetracker.R
-
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 
 enum class AppScreen {
     Tracking,
@@ -134,7 +133,7 @@ fun AppFooter(
 }
 
 @Preview(name = "Spodní navigace", showBackground = true, widthDp = 390)
-@Preview(name = "Menší displej", showBackground = true, widthDp = 320, fontScale = 1.3f)
+@Preview(name = "Spodní navigace na menším displeji", showBackground = true, widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun AppFooterPreview() {
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Tracking) }

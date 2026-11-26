@@ -1,4 +1,7 @@
 package cz.trexify.timetracker.ui.tracking
+import androidx.compose.ui.tooling.preview.Preview
+import cz.trexify.timetracker.ui.MainScreenPreviewContent
+import cz.trexify.timetracker.ui.components.AppScreen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,8 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import cz.trexify.timetracker.ui.MainScreenPreviewContent
+import cz.trexify.timetracker.AppContainer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,22 +36,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import cz.trexify.timetracker.data.TrackingRepository
 import kotlinx.coroutines.delay
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.ui.tracking.manual.ManualEntryForm
 import cz.trexify.timetracker.ui.tracking.timer.TimerEntryForm
-import cz.trexify.timetracker.ui.components.AppScreen
 
 @Composable
 internal fun TrackingRoute(
+    container: AppContainer,
     userId: Long,
-    repository: TrackingRepository,
     isLoading: Boolean,
     error: String?,
 ) {
+    val repository = container.trackingRepository
     val factory = remember(repository) {
         viewModelFactory { initializer { TrackingViewModel(repository) } }
     }
@@ -160,12 +161,6 @@ fun TrackingScreen(
     }
 }
 
-@Preview(name = "Obrazovka měření času", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
-@Composable
-private fun TrackingPreview() {
-    MainScreenPreviewContent(initialScreen = AppScreen.Tracking)
-}
-
 @Composable
 private fun SavedEntrySummary(entry: TimeEntry) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,4 +173,10 @@ private fun SavedEntrySummary(entry: TimeEntry) {
             Text(entry.note)
         }
     }
+}
+
+@Preview(name = "Měření s hlavičkou a navigací", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
+@Composable
+private fun TrackingPreview() {
+    MainScreenPreviewContent(AppScreen.Tracking)
 }

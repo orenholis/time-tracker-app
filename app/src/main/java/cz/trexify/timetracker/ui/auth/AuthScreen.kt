@@ -1,4 +1,5 @@
 package cz.trexify.timetracker.ui.auth
+import androidx.compose.ui.tooling.preview.Preview
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -76,20 +76,6 @@ fun AuthContent(
     }
 }
 
-@Preview(
-    name = "Přihlášení",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844,
-    apiLevel = 35
-)
-@Composable
-private fun LoginPreview() {
-    MaterialTheme {
-        AuthContent(AuthUiState())
-    }
-}
-
 @Composable
 private fun LoginForm(
     isLoading: Boolean,
@@ -126,5 +112,13 @@ private fun LoginForm(
         enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
     ) {
         Text("Přihlásit se")
+    }
+}
+
+@Preview(name = "Přihlášení", showBackground = true, widthDp = 390, heightDp = 844, apiLevel = 35)
+@Composable
+private fun LoginPreview() {
+    MaterialTheme {
+        AuthContent(AuthUiState())
     }
 }
