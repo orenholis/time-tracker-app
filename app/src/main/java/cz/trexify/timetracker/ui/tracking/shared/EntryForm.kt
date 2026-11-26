@@ -73,11 +73,12 @@ internal fun EntryDetails(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProjectPicker(
+internal fun ProjectPicker(
     projects: List<Project>,
     project: Project?,
     onProjectChange: (Project) -> Unit,
     enabled: Boolean,
+    onAllProjectsSelected: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -91,7 +92,7 @@ private fun ProjectPicker(
         modifier = Modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
-            value = project?.name.orEmpty(),
+            value = project?.name ?: if (onAllProjectsSelected != null) "Všechny projekty" else "",
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
@@ -111,13 +112,15 @@ private fun ProjectPicker(
             onDismissRequest = { expanded = false },
             modifier = Modifier.heightIn(max = 320.dp),
         ) {
-            projects.forEach { item ->
-                val isSelected = item.id == project?.id
+            val items = if (onAllProjectsSelected != null) listOf(null) + projects else projects
+
+            items.forEach { item ->
+                val isSelected = item?.id == project?.id
 
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = item.name,
+                            text = item?.name ?: "Všechny projekty",
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -134,7 +137,7 @@ private fun ProjectPicker(
                     },
                     modifier = Modifier.semantics { selected = isSelected },
                     onClick = {
-                        onProjectChange(item)
+                        if (item == null) onAllProjectsSelected?.invoke() else onProjectChange(item)
                         expanded = false
                     },
                 )

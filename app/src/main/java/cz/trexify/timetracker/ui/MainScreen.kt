@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.data.Project
+import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.ui.auth.AuthUiState
 import cz.trexify.timetracker.ui.components.AppFooter
 import cz.trexify.timetracker.ui.components.AppHeaderContent
@@ -32,6 +33,7 @@ import cz.trexify.timetracker.ui.projects.ProjectsUiState
 import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.statistics.StatisticsRoute
 import cz.trexify.timetracker.ui.statistics.StatisticsScreen
+import cz.trexify.timetracker.ui.statistics.StatisticsUiState
 import cz.trexify.timetracker.ui.tracking.TrackingRoute
 import cz.trexify.timetracker.ui.tracking.TrackingScreen
 import cz.trexify.timetracker.ui.tracking.TrackingUiState
@@ -116,6 +118,14 @@ private fun MainScreenLayout(
 @Composable
 internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Tracking) {
     var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
+    var statisticsState by remember { mutableStateOf(StatisticsUiState(requiresRefresh = false)) }
+    val statisticsEntries = remember {
+        listOf(
+            TimeEntry(1, 1, "Ukázkový web", "Návrh", null, "2026-11-26T09:00:00", 65),
+            TimeEntry(2, 1, "Ukázkový web", "Vývoj", null, "2026-11-26T11:00:00", 120),
+            TimeEntry(3, 2, "Dlouhý název archivovaného projektu", "Úpravy", null, "2026-11-25T14:00:00", 45),
+        )
+    }
 
     MaterialTheme {
         MainScreenLayout(
@@ -134,7 +144,26 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
                     ),
                 )
                 AppScreen.History -> HistoryScreen()
-                AppScreen.Statistics -> StatisticsScreen()
+                AppScreen.Statistics -> StatisticsScreen(
+                    state = statisticsState.copy(
+                        timeEntries = statisticsEntries.filter {
+                            statisticsState.filteredProjectId == null || it.projectId == statisticsState.filteredProjectId
+                        },
+                    ),
+                    projectsState = ProjectsUiState(
+                        projects = listOf(
+                            Project(1, "Ukázkový web", true),
+                            Project(2, "Dlouhý název archivovaného projektu", false),
+                        ),
+                        isLoaded = true,
+                    ),
+                    onFiltrationChange = { period, projectId ->
+                        statisticsState = statisticsState.copy(
+                            filteredTimePeriod = period,
+                            filteredProjectId = projectId,
+                        )
+                    },
+                )
             }
         }
     }
