@@ -1,12 +1,20 @@
 package cz.trexify.timetracker.ui.tracking.timer
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,11 +117,24 @@ private fun TimerControls(timer: TimeEntry?, enabled: Boolean, onClick: () -> Un
             onClick = onClick,
             enabled = enabled,
             shape = CircleShape,
+            contentPadding = PaddingValues(0.dp),
             modifier = Modifier
                 .size(96.dp)
                 .semantics { contentDescription = action },
         ) {
-            Text(if (timer != null) "■" else "▶", style = MaterialTheme.typography.headlineLarge)
+            if (timer != null) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .background(LocalContentColor.current, RoundedCornerShape(2.dp)),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp),
+                )
+            }
         }
 
         Text(
@@ -121,8 +142,5 @@ private fun TimerControls(timer: TimeEntry?, enabled: Boolean, onClick: () -> Un
             style = MaterialTheme.typography.displaySmall,
             fontFamily = FontFamily.Monospace,
         )
-
-        Text(action, style = MaterialTheme.typography.titleMedium)
-        Text(if (timer != null) "Probíhá měření" else "Připraveno ke spuštění")
     }
 }

@@ -33,12 +33,14 @@ fun AppRoot(container: AppContainer) {
             factory = trackingFactory,
         )
 
-        TrackingRoute(
-            email = user.email,
-            isLoading = state.isLoading,
-            error = state.error,
-            onLogout = auth::logout,
-            viewModel = tracking,
-        )
+        MainScreen(auth) {
+            TrackingRoute(
+                email = user.email,
+                isLoading = state.isLoading,
+                error = state.error,
+                onLogout = auth::logout,
+                viewModel = tracking,
+            )
+        }
     }
 }
