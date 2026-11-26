@@ -11,7 +11,6 @@ import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.ui.auth.AuthScreen
 import cz.trexify.timetracker.ui.auth.AuthViewModel
 import cz.trexify.timetracker.ui.tracking.TrackingRoute
-import cz.trexify.timetracker.ui.tracking.TrackingViewModel
 
 @Composable
 fun AppRoot(container: AppContainer) {
@@ -25,21 +24,12 @@ fun AppRoot(container: AppContainer) {
     if (user == null) {
         AuthScreen(auth)
     } else {
-        val trackingFactory = remember(container) {
-            viewModelFactory { initializer { TrackingViewModel(container.trackingRepository) } }
-        }
-        val tracking: TrackingViewModel = viewModel(
-            key = "tracking:${user.id}",
-            factory = trackingFactory,
-        )
-
-        MainScreen(auth) {
+        MainScreen(authState = state, onLogout = auth::logout) {
             TrackingRoute(
-                email = user.email,
+                userId = user.id,
+                repository = container.trackingRepository,
                 isLoading = state.isLoading,
                 error = state.error,
-                onLogout = auth::logout,
-                viewModel = tracking,
             )
         }
     }

@@ -18,71 +18,81 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import cz.trexify.timetracker.ui.MainScreenPreviewContent
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import cz.trexify.timetracker.data.TrackingRepository
+import kotlinx.coroutines.delay
 import cz.trexify.timetracker.data.NewTimeEntry
-import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
-import cz.trexify.timetracker.ui.AppHeaderContent
-import cz.trexify.timetracker.ui.MainScreenLayout
 import cz.trexify.timetracker.ui.tracking.manual.ManualEntryForm
 import cz.trexify.timetracker.ui.tracking.timer.TimerEntryForm
-import kotlinx.coroutines.delay
+import cz.trexify.timetracker.ui.components.AppScreen
 
 @Composable
-fun TrackingRoute(
-    email: String,
+internal fun TrackingRoute(
+    userId: Long,
+    repository: TrackingRepository,
     isLoading: Boolean,
     error: String?,
-    onLogout: () -> Unit,
-    viewModel: TrackingViewModel,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-
-    LaunchedEffect(lifecycle, viewModel) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                viewModel.loadProjects()
-                delay(10_000)
-            }
-        }
+    val factory = remember(repository) {
+        viewModelFactory { initializer { TrackingViewModel(repository) } }
     }
+    val model: TrackingViewModel = viewModel(key = "tracking:$userId", factory = factory)
+    val state by model.state.collectAsStateWithLifecycle()
 
     TrackingScreen(
-        email = email,
         isLoading = isLoading,
         error = error,
-        onLogout = onLogout,
         state = state,
-        onSave = viewModel::save,
-        onStart = viewModel::start,
-        onStop = viewModel::stop,
-        onSaveAcknowledged = viewModel::acknowledgeSave,
+        onRefresh = model::loadProjects,
+        onSave = model::save,
+        onStart = model::start,
+        onStop = model::stop,
+        onSaveAcknowledged = model::acknowledgeSave,
     )
 }
 
 @Composable
 fun TrackingScreen(
-    email: String? = null,
     isLoading: Boolean = false,
     error: String? = null,
-    onLogout: () -> Unit = {},
     state: TrackingUiState = TrackingUiState(),
+    onRefresh: (() -> Unit)? = null,
     onSave: (NewTimeEntry) -> Unit = {},
     onStart: (StartTimeEntry) -> Unit = {},
     onStop: () -> Unit = {},
     onSaveAcknowledged: () -> Unit = {},
 ) {
+    if (onRefresh != null) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val refresh by rememberUpdatedState(onRefresh)
+
+        LaunchedEffect(lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    refresh?.invoke()
+                    delay(10_000)
+                }
+            }
+        }
+    }
+
     var manualMode by rememberSaveable { mutableStateOf(false) }
     val hasTimer = state.activeTimer != null
     val showManual = manualMode && !hasTimer
@@ -150,19 +160,10 @@ fun TrackingScreen(
     }
 }
 
-@Preview(name = "Měření času s hlavičkou", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
+@Preview(name = "Obrazovka měření času", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
 @Composable
 private fun TrackingPreview() {
-    MaterialTheme {
-        MainScreenLayout(header = { AppHeaderContent(email = "demo@example.test") }) {
-            TrackingScreen(
-                state = TrackingUiState(
-                    projects = listOf(Project(1, "Ukázkový web", true)),
-                    requiresRefresh = false,
-                ),
-            )
-        }
-    }
+    MainScreenPreviewContent(initialScreen = AppScreen.Tracking)
 }
 
 @Composable

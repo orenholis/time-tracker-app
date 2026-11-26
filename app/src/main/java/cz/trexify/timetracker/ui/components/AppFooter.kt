@@ -2,6 +2,9 @@ package cz.trexify.timetracker.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,10 +33,69 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import cz.trexify.timetracker.R
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+
+enum class AppScreen {
+    Tracking,
+    History,
+    Statistics,
+}
+
 @Composable
-fun AppFooter() {
+private fun RowScope.AppScreenNavigationIcon(
+    title: String,
+    icon: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val color = Color.White.copy(alpha = if (selected) 1f else 0.72f)
+
+    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier
+                .widthIn(min = 80.dp)
+                .heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (selected) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        ) {
+            Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(if (selected) 28.dp else 24.dp),
+                )
+            }
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+fun AppFooter(
+    selectedScreen: AppScreen,
+    onScreenSelected: (AppScreen) -> Unit
+) {
     Surface(color = Color(0xff2e6a4f), contentColor = Color.White) {
         Row(
             modifier = Modifier
@@ -42,29 +104,45 @@ fun AppFooter() {
                     WindowInsets.navigationBars.union(WindowInsets.displayCutout)
                         .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                 )
+                .heightIn(min = 64.dp)
                 .selectableGroup()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(min = 88.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.18f))
-                    .selectable(selected = true, role = Role.Tab, onClick = {})
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_timer),
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                )
+            AppScreenNavigationIcon(
+                title = "Statistiky",
+                icon = R.drawable.ic_statistics,
+                selected = selectedScreen == AppScreen.Statistics,
+                onClick = { onScreenSelected(AppScreen.Statistics) },
+            )
 
-                Text("Měření", style = MaterialTheme.typography.labelMedium)
-            }
+            AppScreenNavigationIcon(
+                title = "Měření",
+                icon = R.drawable.ic_timer,
+                selected = selectedScreen == AppScreen.Tracking,
+                onClick = { onScreenSelected(AppScreen.Tracking) },
+            )
+
+            AppScreenNavigationIcon(
+                title = "Historie",
+                icon = R.drawable.ic_history,
+                selected = selectedScreen == AppScreen.History,
+                onClick = { onScreenSelected(AppScreen.History) },
+            )
         }
+    }
+}
+
+@Preview(name = "Spodní navigace", showBackground = true, widthDp = 390)
+@Preview(name = "Menší displej", showBackground = true, widthDp = 320, fontScale = 1.3f)
+@Composable
+private fun AppFooterPreview() {
+    var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Tracking) }
+
+    MaterialTheme {
+        AppFooter(
+            selectedScreen = currentScreen,
+            onScreenSelected = { currentScreen = it },
+        )
     }
 }
