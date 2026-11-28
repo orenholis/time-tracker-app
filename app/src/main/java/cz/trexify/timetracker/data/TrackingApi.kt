@@ -43,6 +43,15 @@ data class TimeEntry(
     @SerializedName("is_running") val isRunning: Boolean = false,
 )
 
+data class TimeEntriesPage(
+    val items: List<TimeEntry>,
+    val page: Int,
+    val limit: Int,
+    val total: Int,
+    @SerializedName("total_pages") val totalPages: Int,
+    @SerializedName("has_next") val hasNext: Boolean,
+)
+
 interface TrackingApi {
     @GET("crm/time-tracking/meta")
     suspend fun metadata(): TrackingMetadata
@@ -59,6 +68,15 @@ interface TrackingApi {
         @Query("to") to: String,
         @Query("project_id") projectId: Long? = null,
     ): List<TimeEntry>
+
+    @GET("crm/time-entries")
+    suspend fun listEntries(
+        @Query("from") from: String,
+        @Query("to") to: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int = 20,
+        @Query("project_id") projectId: Long? = null,
+    ): TimeEntriesPage
 
     @POST("crm/time-entries")
     suspend fun createEntry(@Body entry: NewTimeEntry): TimeEntry

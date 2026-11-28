@@ -3,6 +3,7 @@ package cz.trexify.timetracker
 import android.content.Context
 import cz.trexify.timetracker.data.AuthRepository
 import cz.trexify.timetracker.data.CrmClient
+import cz.trexify.timetracker.data.HistoryRepository
 import cz.trexify.timetracker.data.ProjectsRepository
 import cz.trexify.timetracker.data.SessionStore
 import cz.trexify.timetracker.data.StatisticsRepository
@@ -18,4 +19,5 @@ class AppContainer(context: Context) {
     val projectsRepository = ProjectsRepository(trackingApi)
     val trackingRepository = TrackingRepository(trackingApi)
     val statisticsRepository = StatisticsRepository(trackingApi)
+    val historyRepository = HistoryRepository(trackingApi)
 }
