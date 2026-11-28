@@ -107,10 +107,32 @@ export function createMockServer({ databaseFile = ':memory:', legacyDataFile = n
         if (to < from) fail(400, 'Neplatné období', 'invalid_period');
         const project = q.get('project_id');
         if (project && project !== 'without-project' && !/^[1-9]\d*$/.test(project)) fail(400, 'Neplatné ID', 'invalid_id');
-        return send(state.entries.filter(e => e.user_id === userId && e.started_at.slice(0, 10) >= from
+        const paginated = q.has('page') || q.has('limit');
+        let page = 1, limit = 20, offset = 0;
+        if (paginated) {
+          for (const key of ['page', 'limit']) {
+            if (q.has(key) && (q.getAll(key).length !== 1 || !/^[1-9]\d*$/.test(q.get(key)))) {
+              fail(400, 'Stránka a limit musí být kladná celá čísla', 'invalid_pagination');
+            }
+          }
+          page = Number(q.get('page') ?? 1);
+          limit = Number(q.get('limit') ?? 20);
+          offset = (page - 1) * limit;
+          if (!Number.isSafeInteger(page) || !Number.isSafeInteger(limit) || limit > 100 || !Number.isSafeInteger(offset)) {
+            fail(400, 'Neplatné stránkování; nejvyšší limit je 100', 'invalid_pagination');
+          }
+        }
+        const entries = state.entries.filter(e => e.user_id === userId && e.started_at.slice(0, 10) >= from
           && e.started_at.slice(0, 10) <= to && (!project || (project === 'without-project' ? e.project_id === null : e.project_id === Number(project)))
           && (!q.has('is_billable') || q.get('is_billable') === '' || e.is_billable === (q.get('is_billable') === 'true')))
-          .sort((a, b) => b.started_at.localeCompare(a.started_at) || b.id - a.id).map(decorate));
+          .sort((a, b) => b.started_at.localeCompare(a.started_at) || b.id - a.id);
+        if (!paginated) return send(entries.map(decorate));
+        return send({
+          items: entries.slice(offset, offset + limit).map(decorate),
+          page, limit, total: entries.length,
+          total_pages: Math.ceil(entries.length / limit),
+          has_next: offset + limit < entries.length,
+        });
       }
       const match = /^\/api\/crm\/time-entries\/(\d+)(\/stop)?$/.exec(path);
       const existing = match ? state.entries.find(e => e.id === Number(match[1])) : null;

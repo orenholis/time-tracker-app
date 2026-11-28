@@ -39,7 +39,7 @@ Všechny cesty níže začínají `/api`. Odpovědi jsou přímo JSON objekt/pol
 | `GET /session` | `{user}`, bez session 404 |
 | `DELETE /session` | Zruší session a smaže cookie; JSON `null` |
 | `GET /crm/time-tracking/meta` | `projects`, `team`, `active_timer` a prázdné nepoužívané části metadata |
-| `GET /crm/time-entries` | Pole vlastních záznamů, od nejnovějších |
+| `GET /crm/time-entries` | Pole vlastních záznamů, od nejnovějších; s `page` nebo `limit` stránkovaná odpověď |
 | `POST /crm/time-entries/start` | Spuštění jediného časovače uživatele |
 | `POST /crm/time-entries/:id/stop` | Volitelné `{ended_at}` → zastavený záznam |
 | `POST /crm/time-entries` | Vytvoření ručního záznamu |
@@ -69,6 +69,27 @@ Ruční záznam vyžaduje `title`, `started_at` a buď `ended_at`, nebo nezápor
 Zápis používá místní datum/čas CRM `YYYY-MM-DDTHH:mm[:ss]` bez offsetu (výchozí pásmo `Europe/Prague`). Mock vrací tento místní čas; skutečné CRM může serializovat databázové časy jako ISO UTC. Kotlin parser podporuje obě varianty. Neexistující místní časy při přechodu na letní čas mock odmítá.
 
 Historie podporuje `from` a `to` jako `YYYY-MM-DD` včetně obou krajních dnů, `project_id` jako číslo nebo `without-project` a `is_billable=true/false`. Bez období je výchozí aktuální měsíc. `user_id` nedává testovacímu uživateli přístup k cizím záznamům. Záznamy se vybírají podle data začátku. Běžící timer má `ended_at:null`, `duration_minutes:0`, `is_running:true`; stav se získává z `active_timer` v metadata nezávisle na filtru historie.
+
+### Stránkování historie (rozšíření pouze v mock API)
+
+`GET /api/crm/time-entries?from=2026-11-01&to=2026-11-30&page=1&limit=20`
+
+Přítomnost `page` nebo `limit` zapne stránkování. `page` začíná na 1 (výchozí 1), `limit` je počet položek na stránce (výchozí 20, nejvýše 100). Oba parametry musí být kladná celá čísla; neplatné nebo opakované hodnoty vracejí HTTP 400 s kódem `invalid_pagination`.
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "limit": 20,
+  "total": 0,
+  "total_pages": 0,
+  "has_next": false
+}
+```
+
+`items` obsahuje záznamy ve stejném formátu jako původní pole. `total` počítá pouze vlastní záznamy odpovídající filtrům, `total_pages` je počet stránek a `has_next` říká, zda existuje další stránka. Záznamy se řadí podle začátku sestupně, při shodě podle ID sestupně. Prázdný výsledek nebo stránka za koncem vrací prázdné `items` a `has_next: false`. Při změně filtrů začněte opět od stránky 1. Při současném přidávání či mazání záznamů se obsah stránek může posunout.
+
+Bez `page` a `limit` zůstává odpovědí celé pole bez obálky, takže stávající statistiky a klient fungují beze změny. Původní CRM toto stránkování nepodporuje; při použití stránkované odpovědi je potřeba v mobilním klientovi samostatný návratový typ místo `List<TimeEntry>`.
 
 ## Statistiky a hranice kompatibility
 

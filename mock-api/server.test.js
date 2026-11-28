@@ -82,6 +82,98 @@ test('manual entries, project/date filters, sorting, update and deletion', async
   assert.equal((await c('GET', query)).data.length, 0);
 });
 
+test('history pagination preserves ordering, filters, ownership and unpaginated responses', async t => {
+  const { client } = await fixture(t);
+  const c = client(), other = client();
+  await login(c); await login(other, 'other@example.test');
+  const ids = [];
+  for (const [index, projectId] of [1, 2, null, 1, 1].entries()) {
+    const created = await c('POST', '/crm/time-entries', {
+      title: `Stránkování ${index}`, project_id: projectId,
+      started_at: `2025-06-03T${index < 2 ? '09' : '10'}:00`,
+      duration_minutes: 30, is_billable: index % 2 === 0,
+    });
+    assert.equal(created.status, 200);
+    ids.push(created.data.id);
+  }
+  const foreign = await other('POST', '/crm/time-entries', {
+    title: 'Cizí záznam', project_id: 1, started_at: '2025-06-03T11:00', duration_minutes: 30,
+  });
+  assert.equal(foreign.status, 200);
+
+  const query = '/crm/time-entries?from=2025-06-03&to=2025-06-03';
+  const original = await c('GET', query);
+  assert.ok(Array.isArray(original.data));
+  assert.deepEqual(original.data.map(e => e.id), ids.toReversed());
+
+  const received = [];
+  for (const page of [1, 2, 3]) {
+    const result = await c('GET', `${query}&page=${page}&limit=2`);
+    assert.equal(result.status, 200);
+    assert.equal(result.data.page, page);
+    assert.equal(result.data.limit, 2);
+    assert.equal(result.data.total, 5);
+    assert.equal(result.data.total_pages, 3);
+    assert.equal(result.data.has_next, page < 3);
+    received.push(...result.data.items);
+  }
+  assert.deepEqual(received, original.data);
+
+  const filtered = await c('GET', `${query}&project_id=1&is_billable=true&page=1&limit=1`);
+  assert.equal(filtered.data.total, 2);
+  assert.equal(filtered.data.total_pages, 2);
+  assert.equal(filtered.data.has_next, true);
+  assert.deepEqual(filtered.data.items.map(e => e.id), [ids[4]]);
+  const lastFiltered = await c('GET', `${query}&project_id=1&is_billable=true&page=2&limit=1`);
+  assert.deepEqual(lastFiltered.data.items.map(e => e.id), [ids[0]]);
+  assert.equal(lastFiltered.data.has_next, false);
+
+  const withoutProject = await c('GET', `${query}&project_id=without-project&page=1`);
+  assert.equal(withoutProject.data.total, 1);
+  assert.deepEqual(withoutProject.data.items.map(e => e.id), [ids[2]]);
+
+  const ownOnly = await other('GET', `${query}&user_id=1&page=1`);
+  assert.equal(ownOnly.data.total, 1);
+  assert.deepEqual(ownOnly.data.items.map(e => e.id), [foreign.data.id]);
+});
+
+test('pagination defaults, empty results, out-of-range pages and required session', async t => {
+  const { client } = await fixture(t);
+  const c = client();
+  assert.equal((await c('GET', '/crm/time-entries?page=1')).status, 401);
+  await login(c);
+  const query = '/crm/time-entries?from=2025-06-03&to=2025-06-03';
+  const empty = await c('GET', `${query}&page=1`);
+  assert.deepEqual(empty.data, { items: [], page: 1, limit: 20, total: 0, total_pages: 0, has_next: false });
+
+  await c('POST', '/crm/time-entries', {
+    title: 'Jediný', started_at: '2025-06-03T10:00', duration_minutes: 30,
+  });
+  const limitOnly = await c('GET', `${query}&limit=100`);
+  assert.equal(limitOnly.data.page, 1);
+  assert.equal(limitOnly.data.limit, 100);
+  assert.equal(limitOnly.data.items.length, 1);
+  assert.equal(limitOnly.data.has_next, false);
+
+  const beyond = await c('GET', `${query}&page=2&limit=1`);
+  assert.deepEqual(beyond.data, { items: [], page: 2, limit: 1, total: 1, total_pages: 1, has_next: false });
+});
+
+test('pagination rejects invalid or duplicate parameters', async t => {
+  const { client } = await fixture(t);
+  const c = client(); await login(c);
+  for (const query of [
+    'page=0', 'page=-1', 'page=1.5', 'page=abc', 'page=', 'page=1e2', 'page=01',
+    'limit=0', 'limit=-1', 'limit=1.5', 'limit=abc', 'limit=', 'limit=101',
+    'page=9007199254740992', 'page=9007199254740991&limit=100',
+    'page=1&page=2', 'limit=20&limit=30',
+  ]) {
+    const response = await c('GET', `/crm/time-entries?${query}`);
+    assert.equal(response.status, 400, query);
+    assert.equal(response.data.code, 'invalid_pagination', query);
+  }
+});
+
 test('invalid input does not mutate data', async t => {
   const { client } = await fixture(t); const c = client(); await login(c);
   for (const body of [
