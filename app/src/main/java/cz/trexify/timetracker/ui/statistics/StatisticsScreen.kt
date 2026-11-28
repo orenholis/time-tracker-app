@@ -73,6 +73,10 @@ internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsView
     )
 }
 
+fun formatTime(minutes: Long): String {
+    return "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')} min";
+}
+
 data class ProjectStatistics(
     val projectName: String,
     val entriesCount: Int,
@@ -172,7 +176,7 @@ fun StatisticsScreen(
                         StatisticsTableRow(
                             projectName = row.projectName,
                             entries = row.entriesCount.toString(),
-                            time = "${row.minutesSum / 60} h ${(row.minutesSum % 60).toString().padStart(2, '0')} min",
+                            time = formatTime(row.minutesSum),
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }

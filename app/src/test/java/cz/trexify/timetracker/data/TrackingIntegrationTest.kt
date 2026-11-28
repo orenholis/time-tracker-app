@@ -20,13 +20,14 @@ class TrackingIntegrationTest {
         val client = CrmClient(baseUrl)
         val auth = client.retrofit.create(AuthApi::class.java)
         val tracking = TrackingRepository(client.retrofit.create(TrackingApi::class.java))
+        val projectRepository = ProjectsRepository(client.retrofit.create(TrackingApi::class.java))
         val entries = client.retrofit.create(EntriesApi::class.java)
         val createdIds = mutableListOf<Long>()
 
         auth.login(Credentials("demo@example.test", "demo1234"))
 
         try {
-            val projects = tracking.projects()
+            val projects = projectRepository.projects().filter { it.isActive }
             assertTrue(projects.isNotEmpty())
             assertTrue(projects.all { it.isActive })
 
@@ -70,7 +71,7 @@ class TrackingIntegrationTest {
         }
 
         try {
-            tracking.projects()
+            projectRepository.projects()
             throw AssertionError("Po odhlášení API nesmí přijmout požadavek.")
         } catch (error: HttpException) {
             assertEquals(401, error.code())

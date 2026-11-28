@@ -44,9 +44,22 @@ class HistoryViewModel(
     }
 
     fun loadEntries(page: Int = state.value.page) {
+        loadPage(page, append = false)
+    }
+
+    fun loadNextPage() {
+        val current = state.value
+        val entries = current.timeEntries ?: return
+        if (current.isLoadingEntries || current.requiresRefresh || !entries.hasNext) return
+
+        loadPage(entries.page + 1, append = true)
+    }
+
+    private fun loadPage(page: Int, append: Boolean) {
         entriesJob?.cancel()
 
         val filters = state.value
+        val previousItems = if (append) filters.timeEntries?.items.orEmpty() else emptyList()
         val today = LocalDate.now(ZoneId.of("Europe/Prague"))
         val to = filters.to ?: today
         val from = filters.from ?: to.withDayOfMonth(1)
@@ -55,9 +68,9 @@ class HistoryViewModel(
             it.copy(
                 isLoadingEntries = true,
                 entriesError = null,
-                timeEntries = null,
-                page = page,
-                requiresRefresh = true,
+                timeEntries = if (append) it.timeEntries else null,
+                page = if (append) it.page else page,
+                requiresRefresh = !append,
             )
         }
 
@@ -72,7 +85,12 @@ class HistoryViewModel(
                 )
                 currentCoroutineContext().ensureActive()
                 mutableState.update {
-                    it.copy(timeEntries = entries, page = entries.page, isLoadingEntries = false, requiresRefresh = false)
+                    it.copy(
+                        timeEntries = entries.copy(items = (previousItems + entries.items).distinctBy { entry -> entry.id }),
+                        page = entries.page,
+                        isLoadingEntries = false,
+                        requiresRefresh = false,
+                    )
                 }
             } catch (error: CancellationException) {
                 throw error

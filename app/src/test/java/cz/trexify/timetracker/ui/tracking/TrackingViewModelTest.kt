@@ -43,25 +43,25 @@ class TrackingViewModelTest {
     }
 
     @Test
-    fun loadsOnlyActiveProjectsAndCanRetryAfterNetworkFailure() = runTest(dispatcher) {
+    fun refreshesTrackingAndCanRetryAfterNetworkFailure() = runTest(dispatcher) {
         api.fail = true
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
 
-        assertFalse(model.state.value.isLoadingProjects)
-        assertNotNull(model.state.value.projectsError)
+        assertFalse(model.state.value.isRefreshing)
+        assertNotNull(model.state.value.refreshError)
 
         api.fail = false
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
 
-        assertNull(model.state.value.projectsError)
-        assertEquals(listOf(2L, 1L), model.state.value.projects.map { it.id })
+        assertNull(model.state.value.refreshError)
+        assertFalse(model.state.value.requiresRefresh)
     }
 
     @Test
     fun failedSaveDoesNotReportSuccessAndAllowsExplicitRetry() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         api.fail = true
         model.save(draft)
@@ -85,7 +85,7 @@ class TrackingViewModelTest {
 
     @Test
     fun doubleTapWhileSavingCreatesOnlyOneRequest() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         api.gate = CompletableDeferred()
         model.save(draft)
@@ -108,7 +108,7 @@ class TrackingViewModelTest {
 
     @Test
     fun invalidDraftIsRejectedBeforeSendingRequest() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         model.save(draft.copy(durationMinutes = 0))
         advanceUntilIdle()
@@ -119,14 +119,14 @@ class TrackingViewModelTest {
 
     @Test
     fun newViewModelRestoresAndStopsExistingServerTimer() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         model.start(StartTimeEntry(1, "Práce", null))
         advanceUntilIdle()
         assertTrue(model.state.value.activeTimer?.isRunning == true)
 
         val reopened = TrackingViewModel(TrackingRepository(api))
-        reopened.loadProjects()
+        reopened.refreshTracking()
         advanceUntilIdle()
         assertEquals(model.state.value.activeTimer, reopened.state.value.activeTimer)
 
@@ -139,7 +139,7 @@ class TrackingViewModelTest {
 
     @Test
     fun lostStartResponseRestoresCreatedTimerWithoutStartingAnother() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         api.loseStartResponse = true
         model.start(StartTimeEntry(1, "Práce", null))
@@ -153,7 +153,7 @@ class TrackingViewModelTest {
 
     @Test
     fun lostStopResponseFindsCompletedEntry() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         model.start(StartTimeEntry(1, "Práce", null))
         advanceUntilIdle()
@@ -168,7 +168,7 @@ class TrackingViewModelTest {
 
     @Test
     fun offlineStartRequiresSuccessfulRefreshBeforeAnotherAttempt() = runTest(dispatcher) {
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         api.fail = true
         model.start(StartTimeEntry(1, "Práce", null))
@@ -179,7 +179,7 @@ class TrackingViewModelTest {
         assertEquals(1, api.startCalls)
 
         api.fail = false
-        model.loadProjects()
+        model.refreshTracking()
         advanceUntilIdle()
         assertFalse(model.state.value.requiresRefresh)
     }
@@ -231,7 +231,16 @@ class TrackingViewModelTest {
             return timer
         }
 
-        override suspend fun entries(from: String, to: String): List<TimeEntry> = listOfNotNull(stopped, active)
+        override suspend fun listEntries(
+            from: String,
+            to: String,
+            page: Int,
+            limit: Int,
+            projectId: Long?,
+        ): cz.trexify.timetracker.data.TimeEntriesPage = error("Not used")
+
+        override suspend fun entries(from: String, to: String, projectId: Long?): List<TimeEntry> =
+            listOfNotNull(stopped, active).filter { projectId == null || it.projectId == projectId }
 
         override suspend fun createEntry(entry: NewTimeEntry): TimeEntry {
             saveCalls++

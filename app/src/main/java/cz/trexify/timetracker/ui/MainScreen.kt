@@ -24,11 +24,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.TimeEntry
+import cz.trexify.timetracker.data.TimeEntriesPage
 import cz.trexify.timetracker.ui.auth.AuthUiState
 import cz.trexify.timetracker.ui.components.AppFooter
 import cz.trexify.timetracker.ui.components.AppHeaderContent
 import cz.trexify.timetracker.ui.components.AppScreen
 import cz.trexify.timetracker.ui.history.HistoryScreen
+import cz.trexify.timetracker.ui.history.HistoryRoute
+import cz.trexify.timetracker.ui.history.HistoryUiState
 import cz.trexify.timetracker.ui.projects.ProjectsUiState
 import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.statistics.StatisticsRoute
@@ -37,6 +40,8 @@ import cz.trexify.timetracker.ui.statistics.StatisticsUiState
 import cz.trexify.timetracker.ui.tracking.TrackingRoute
 import cz.trexify.timetracker.ui.tracking.TrackingScreen
 import cz.trexify.timetracker.ui.tracking.TrackingUiState
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun MainScreen(
@@ -53,7 +58,7 @@ fun MainScreen(
     val projects: ProjectsViewModel = viewModel(key = "projects:$userId", factory = projectsFactory)
 
     LaunchedEffect(projects, currentScreen) {
-        if (currentScreen != AppScreen.History) projects.loadProjects()
+        projects.loadProjects()
     }
 
     MainScreenLayout(
@@ -76,7 +81,7 @@ fun MainScreen(
                     isLoading = authState.isLoading,
                     error = authState.error,
                 )
-                AppScreen.History -> HistoryScreen()
+                AppScreen.History -> HistoryRoute(container, userId, projects)
                 AppScreen.Statistics -> StatisticsRoute(container, userId, projects)
             }
         }
@@ -126,6 +131,34 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
             TimeEntry(3, 2, "Dlouhý název archivovaného projektu", "Úpravy", null, "2026-11-25T14:00:00", 45),
         )
     }
+    val historyEntries = remember {
+        listOf(
+            TimeEntry(101, 1, "Ukázkový web", "Úpravy přihlašovací obrazovky", "Rozpracované úpravy podle zpětné vazby.", "2026-11-28T10:15:00", 0, true),
+            TimeEntry(102, 1, "Ukázkový web", "Nasazení nové verze", null, "2026-11-28T09:00:00", 65),
+            TimeEntry(103, 2, "Mobilní aplikace", "Návrh historie a zobrazení delšího názvu záznamu na menším displeji", "Sjednocení odsazení, formátu času a zobrazení projektů.", "2026-11-27T14:30:00", 150),
+            TimeEntry(104, null, null, "Administrativa", "Kontrola podkladů a příprava dalších úkolů.", "2026-11-27T11:00:00", 25),
+            TimeEntry(105, 2, "Mobilní aplikace", "Testování na telefonu", null, "2026-11-26T16:00:00", 45),
+            TimeEntry(106, 1, "Ukázkový web", "Konzultace", null, "2026-11-25T10:00:00", 90),
+        )
+    }
+    var historyVisibleCount by remember { mutableStateOf(4) }
+    var historyState by remember {
+        mutableStateOf(
+            HistoryUiState(
+                from = LocalDate.of(2026, 11, 1),
+                to = LocalDate.of(2026, 11, 28),
+                limit = 4,
+                requiresRefresh = false,
+            )
+        )
+    }
+    val historyTo = historyState.to ?: LocalDate.now(ZoneId.of("Europe/Prague"))
+    val historyFrom = historyState.from ?: historyTo.withDayOfMonth(1)
+    val filteredHistoryEntries = historyEntries.filter { entry ->
+        val date = LocalDate.parse(entry.startedAt.take(10))
+        !date.isBefore(historyFrom) && !date.isAfter(historyTo) &&
+            (historyState.filteredProjectId == null || entry.projectId == historyState.filteredProjectId)
+    }
 
     MaterialTheme {
         MainScreenLayout(
@@ -143,7 +176,29 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
                         isLoaded = true,
                     ),
                 )
-                AppScreen.History -> HistoryScreen()
+                AppScreen.History -> HistoryScreen(
+                    state = historyState.copy(
+                        timeEntries = TimeEntriesPage(
+                            items = filteredHistoryEntries.take(historyVisibleCount),
+                            page = (historyVisibleCount + 3) / 4,
+                            limit = 4,
+                            total = filteredHistoryEntries.size,
+                            totalPages = (filteredHistoryEntries.size + 3) / 4,
+                            hasNext = historyVisibleCount < filteredHistoryEntries.size,
+                        ),
+                    ),
+                    projectsState = ProjectsUiState(
+                        projects = listOf(Project(1, "Ukázkový web", true), Project(2, "Mobilní aplikace", true)),
+                        isLoaded = true,
+                    ),
+                    onLoadMore = {
+                        historyVisibleCount = (historyVisibleCount + 4).coerceAtMost(filteredHistoryEntries.size)
+                    },
+                    onFiltrationChange = { from, to, projectId ->
+                        historyState = historyState.copy(from = from, to = to, filteredProjectId = projectId)
+                        historyVisibleCount = 4
+                    },
+                )
                 AppScreen.Statistics -> StatisticsScreen(
                     state = statisticsState.copy(
                         timeEntries = statisticsEntries.filter {
