@@ -37,6 +37,7 @@ import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.statistics.StatisticsRoute
 import cz.trexify.timetracker.ui.statistics.StatisticsScreen
 import cz.trexify.timetracker.ui.statistics.StatisticsUiState
+import cz.trexify.timetracker.ui.statistics.dateRange
 import cz.trexify.timetracker.ui.tracking.TrackingRoute
 import cz.trexify.timetracker.ui.tracking.TrackingScreen
 import cz.trexify.timetracker.ui.tracking.TrackingUiState
@@ -124,11 +125,13 @@ private fun MainScreenLayout(
 internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Tracking) {
     var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
     var statisticsState by remember { mutableStateOf(StatisticsUiState(requiresRefresh = false)) }
-    val statisticsEntries = remember {
+    val previewToday = LocalDate.now(ZoneId.of("Europe/Prague"))
+    val statisticsPeriod = statisticsState.filteredTimePeriod.dateRange(previewToday)
+    val statisticsEntries = remember(previewToday) {
         listOf(
-            TimeEntry(1, 1, "Ukázkový web", "Návrh", null, "2026-11-26T09:00:00", 65),
-            TimeEntry(2, 1, "Ukázkový web", "Vývoj", null, "2026-11-26T11:00:00", 120),
-            TimeEntry(3, 2, "Dlouhý název archivovaného projektu", "Úpravy", null, "2026-11-25T14:00:00", 45),
+            TimeEntry(1, 1, "Ukázkový web", "Návrh", null, "${previewToday}T09:00:00", 65),
+            TimeEntry(2, 1, "Ukázkový web", "Vývoj", null, "${previewToday}T11:00:00", 120),
+            TimeEntry(3, 2, "Dlouhý název archivovaného projektu", "Úpravy", null, "${previewToday.minusDays(1)}T14:00:00", 45),
         )
     }
     val historyEntries = remember {
@@ -202,7 +205,8 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
                 AppScreen.Statistics -> StatisticsScreen(
                     state = statisticsState.copy(
                         timeEntries = statisticsEntries.filter {
-                            statisticsState.filteredProjectId == null || it.projectId == statisticsState.filteredProjectId
+                            LocalDate.parse(it.startedAt.take(10)) in statisticsPeriod &&
+                                (statisticsState.filteredProjectId == null || it.projectId == statisticsState.filteredProjectId)
                         },
                     ),
                     projectsState = ProjectsUiState(

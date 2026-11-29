@@ -162,6 +162,8 @@ fun StatisticsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                StatisticsChart(entries = state.timeEntries, period = state.filteredTimePeriod)
+
                 Column(modifier = Modifier.fillMaxWidth()) {
                     StatisticsTableRow(
                         projectName = "Projekt",

@@ -52,18 +52,7 @@ class StatisticsViewModel(
 
         val filters = state.value
         val today = LocalDate.now(ZoneId.of("Europe/Prague"))
-        val to = if (filters.filteredTimePeriod == FiltrationTimePeriod.YESTERDAY) {
-            today.minusDays(1)
-        } else {
-            today
-        }
-
-        val from = when (filters.filteredTimePeriod) {
-            FiltrationTimePeriod.TODAY, FiltrationTimePeriod.YESTERDAY -> to
-            FiltrationTimePeriod.LAST_7_DAYS -> to.minusDays(6)
-            FiltrationTimePeriod.LAST_30_DAYS -> to.minusDays(29)
-            FiltrationTimePeriod.LAST_90_DAYS -> to.minusDays(89)
-        }
+        val period = filters.filteredTimePeriod.dateRange(today)
 
         mutableState.update {
             it.copy(
@@ -76,7 +65,7 @@ class StatisticsViewModel(
 
         entriesJob = viewModelScope.launch {
             try {
-                val entries = repository.entries(from, to, filters.filteredProjectId)
+                val entries = repository.entries(period.start, period.endInclusive, filters.filteredProjectId)
                 currentCoroutineContext().ensureActive()
                 mutableState.update {
                     it.copy(timeEntries = entries, isLoadingEntries = false, requiresRefresh = false)
@@ -91,4 +80,15 @@ class StatisticsViewModel(
             }
         }
     }
+}
+
+internal fun FiltrationTimePeriod.dateRange(today: LocalDate): ClosedRange<LocalDate> {
+    val to = if (this == FiltrationTimePeriod.YESTERDAY) today.minusDays(1) else today
+    val from = when (this) {
+        FiltrationTimePeriod.TODAY, FiltrationTimePeriod.YESTERDAY -> to
+        FiltrationTimePeriod.LAST_7_DAYS -> to.minusDays(6)
+        FiltrationTimePeriod.LAST_30_DAYS -> to.minusDays(29)
+        FiltrationTimePeriod.LAST_90_DAYS -> to.minusDays(89)
+    }
+    return from..to
 }
