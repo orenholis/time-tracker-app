@@ -25,6 +25,7 @@ import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.data.TimeEntriesPage
+import cz.trexify.timetracker.data.TimeSummary
 import cz.trexify.timetracker.ui.auth.AuthUiState
 import cz.trexify.timetracker.ui.components.AppFooter
 import cz.trexify.timetracker.ui.components.AppHeaderContent
@@ -204,6 +205,7 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
                 )
                 AppScreen.Statistics -> StatisticsScreen(
                     state = statisticsState.copy(
+                        summary = TimeSummary(previewToday.toString(), "Europe/Prague", 185, 230, 230),
                         timeEntries = statisticsEntries.filter {
                             LocalDate.parse(it.startedAt.take(10)) in statisticsPeriod &&
                                 (statisticsState.filteredProjectId == null || it.projectId == statisticsState.filteredProjectId)

@@ -5,6 +5,8 @@ import java.time.LocalDate
 class StatisticsRepository(
     private val api: TrackingApi,
 ) {
+    suspend fun summary(): TimeSummary = api.summary()
+
     suspend fun entries(
         from: LocalDate,
         to: LocalDate,

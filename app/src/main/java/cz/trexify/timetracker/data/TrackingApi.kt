@@ -52,9 +52,20 @@ data class TimeEntriesPage(
     @SerializedName("has_next") val hasNext: Boolean,
 )
 
+data class TimeSummary(
+    val date: String,
+    val timezone: String,
+    @SerializedName("day_minutes") val dayMinutes: Long,
+    @SerializedName("week_minutes") val weekMinutes: Long,
+    @SerializedName("month_minutes") val monthMinutes: Long,
+)
+
 interface TrackingApi {
     @GET("crm/time-tracking/meta")
     suspend fun metadata(): TrackingMetadata
+
+    @GET("crm/time-tracking/summary")
+    suspend fun summary(): TimeSummary
 
     @POST("crm/time-entries/start")
     suspend fun start(@Body entry: StartTimeEntry): TimeEntry

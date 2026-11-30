@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.StatisticsRepository
 import cz.trexify.timetracker.data.TimeEntry
+import cz.trexify.timetracker.data.TimeSummary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,6 +30,9 @@ data class StatisticsUiState(
     val filteredTimePeriod: FiltrationTimePeriod = FiltrationTimePeriod.LAST_90_DAYS,
 
     val timeEntries: List<TimeEntry> = emptyList(),
+    val summary: TimeSummary? = null,
+    val isLoadingSummary: Boolean = false,
+    val summaryError: String? = null,
 
     val requiresRefresh: Boolean = true,
     val isLoadingEntries: Boolean = false,
@@ -41,6 +45,27 @@ class StatisticsViewModel(
     private val mutableState = MutableStateFlow(StatisticsUiState())
     val state = mutableState.asStateFlow()
     private var entriesJob: Job? = null
+    private var summaryJob: Job? = null
+
+    fun loadSummary() {
+        if (summaryJob?.isActive == true) return
+
+        mutableState.update { it.copy(isLoadingSummary = true, summaryError = null) }
+
+        summaryJob = viewModelScope.launch {
+            try {
+                val summary = repository.summary()
+                currentCoroutineContext().ensureActive()
+                mutableState.update {
+                    it.copy(summary = summary, isLoadingSummary = false)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.update { it.copy(summaryError = errorMessage(error), isLoadingSummary = false) }
+            }
+        }
+    }
 
     fun setFiltration(timePeriod: FiltrationTimePeriod, projectId: Long?) {
         mutableState.update { it.copy(filteredTimePeriod = timePeriod, filteredProjectId = projectId) }

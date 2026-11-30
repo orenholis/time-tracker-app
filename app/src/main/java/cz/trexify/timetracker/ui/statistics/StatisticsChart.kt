@@ -51,18 +51,19 @@ internal fun dailyWorkTime(
 ): List<DailyWorkTime> {
     val range = period.dateRange(today)
     val byDate = entries.filterNot { it.isRunning }.mapNotNull { entry ->
-        val date = runCatching {
-            OffsetDateTime.parse(entry.startedAt).atZoneSameInstant(ZoneId.of("Europe/Prague")).toLocalDate()
-        }.getOrElse {
-            runCatching { LocalDate.parse(entry.startedAt.take(10)) }.getOrNull()
-        }
-        date?.takeIf { it in range }?.let { it to entry.durationMinutes }
+        entryDate(entry.startedAt)?.takeIf { it in range }?.let { it to entry.durationMinutes }
     }.groupBy({ it.first }, { it.second }).mapValues { (_, minutes) -> minutes.sum() }
 
     return List(ChronoUnit.DAYS.between(range.start, range.endInclusive).toInt() + 1) { offset ->
         val date = range.start.plusDays(offset.toLong())
         DailyWorkTime(date, byDate[date] ?: 0L)
     }
+}
+
+private fun entryDate(value: String): LocalDate? = runCatching {
+    OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Europe/Prague")).toLocalDate()
+}.getOrElse {
+    runCatching { LocalDate.parse(value.take(10)) }.getOrNull()
 }
 
 @Composable

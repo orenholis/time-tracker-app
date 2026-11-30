@@ -60,7 +60,10 @@ internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsView
     val state by model.state.collectAsStateWithLifecycle()
     val projectsState by projectsViewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(model) { model.loadEntries() }
+    LaunchedEffect(model) {
+        model.loadSummary()
+        model.loadEntries()
+    }
 
     StatisticsScreen(
         state = state,
@@ -69,6 +72,7 @@ internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsView
         onRetry = {
             if (projectsState.error != null) projectsViewModel.loadProjects(force = true)
             if (state.entriesError != null) model.loadEntries()
+            if (state.summaryError != null) model.loadSummary()
         },
     )
 }
@@ -115,8 +119,8 @@ fun StatisticsScreen(
             }
     }
 
-    val isLoading = state.isLoadingEntries || projectsState.isLoading
-    val errors = listOfNotNull(projectsState.error, state.entriesError).distinct()
+    val isLoading = state.isLoadingEntries || projectsState.isLoading || state.isLoadingSummary
+    val errors = listOfNotNull(projectsState.error, state.entriesError, state.summaryError).distinct()
 
     Column(
         modifier = Modifier
@@ -125,6 +129,8 @@ fun StatisticsScreen(
             .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        StatisticsSummary(summary = state.summary)
+
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ProjectPicker(
                 projects = projects,
