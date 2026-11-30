@@ -32,6 +32,19 @@ function isoDate(value) {
     || new Date(value).toISOString().slice(0, 10) !== value) fail(400, 'Neplatné datum', 'invalid_date');
   return value;
 }
+const summaryDateFormat = new Intl.DateTimeFormat('en', {
+  timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+function summaryPeriod(now) {
+  const parts = Object.fromEntries(summaryDateFormat.formatToParts(now).map(p => [p.type, p.value]));
+  const today = `${parts.year}-${parts.month}-${parts.day}`;
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  const weekFrom = date.toISOString().slice(0, 10);
+  const nextDay = new Date(`${today}T00:00:00Z`);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  return { today, weekFrom, monthFrom: `${today.slice(0, 7)}-01`, toExclusive: nextDay.toISOString().slice(0, 10) };
+}
 function seed() {
   const entries = [];
   for (let i = 0; i < 12; i++) {
@@ -70,7 +83,6 @@ export function createMockServer({ databaseFile = ':memory:', legacyDataFile = n
         try { body = raw ? JSON.parse(raw) : {}; } catch { fail(400, 'Neplatný JSON', 'invalid_json'); }
         if (!body || Array.isArray(body) || typeof body !== 'object') fail(400, 'Očekáván JSON objekt', 'invalid_body');
       }
-      const state = { entries: store.entries(), nextId: store.nextId() };
       const sid = /(?:^|;\s*)sid=([^;]+)/.exec(req.headers.cookie || '')?.[1];
       let session = store.getSession(sid);
       if (session && now() - session.accessed >= 30 * DAY) { store.deleteSession(sid); session = null; }
@@ -92,6 +104,12 @@ export function createMockServer({ databaseFile = ':memory:', legacyDataFile = n
       store.touchSession(sid, now());
       const userId = session.user.id;
       if (method === 'GET' && path === '/api/session') return send({ user: session.user });
+      if (method === 'GET' && path === '/api/crm/time-tracking/summary') {
+        const period = summaryPeriod(now());
+        return send({ date: period.today, timezone: 'Europe/Prague',
+          ...store.summary(userId, period.today, period.weekFrom, period.monthFrom, period.toExclusive) });
+      }
+      const state = { entries: store.entries(), nextId: store.nextId() };
       if (method === 'GET' && path === '/api/crm/time-tracking/meta') return send({
         projects, team: users.map(u => ({ id: u.id, full_name: `${u.name} ${u.surname}`, email: u.email })),
         active_timer: decorateOrNull(state.entries.find(e => e.user_id === userId && e.is_running)),

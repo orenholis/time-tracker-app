@@ -39,6 +39,7 @@ Všechny cesty níže začínají `/api`. Odpovědi jsou přímo JSON objekt/pol
 | `GET /session` | `{user}`, bez session 404 |
 | `DELETE /session` | Zruší session a smaže cookie; JSON `null` |
 | `GET /crm/time-tracking/meta` | `projects`, `team`, `active_timer` a prázdné nepoužívané části metadata |
+| `GET /crm/time-tracking/summary` | Součty dokončeného času přihlášeného uživatele za dnešek, aktuální týden a měsíc |
 | `GET /crm/time-entries` | Pole vlastních záznamů, od nejnovějších; s `page` nebo `limit` stránkovaná odpověď |
 | `POST /crm/time-entries/start` | Spuštění jediného časovače uživatele |
 | `POST /crm/time-entries/:id/stop` | Volitelné `{ended_at}` → zastavený záznam |
@@ -93,7 +94,21 @@ Bez `page` a `limit` zůstává odpovědí celé pole bez obálky, takže stáva
 
 ## Statistiky a hranice kompatibility
 
-Osobní statistiky klient počítá ze stejného `GET /crm/time-entries`, takže přepnutí adresy nevyžaduje nový produkční endpoint. Součty aktuálního dne/týdne/měsíce používají vlastní dotaz zahrnující i předchozí měsíc, pokud tam začíná aktuální týden. Projektové a denní součty respektují období a projekt vybrané v Historii. Existující `/crm/time-tracking/report` je v CRM administrátorský finanční report a v mocku není implementován.
+`GET /api/crm/time-tracking/summary` vrací hotové součty v minutách bez stahování jednotlivých záznamů:
+
+```json
+{
+  "date": "2026-12-01",
+  "timezone": "Europe/Prague",
+  "day_minutes": 50,
+  "week_minutes": 60,
+  "month_minutes": 50
+}
+```
+
+Endpoint vyžaduje session a zahrnuje pouze vlastní dokončené záznamy ze všech projektů. Nepřijímá filtry; případné query parametry ignoruje. Aktuální datum určuje server v pásmu `Europe/Prague`. Týden začíná v pondělí, měsíc prvním dnem; oba součty končí dnešním dnem včetně. Rozhoduje datum začátku záznamu, stejně jako u historie. Dny v budoucnosti a běžící timer se nepočítají. Prázdný výsledek vrací nulové součty. Agregace probíhá přímo v SQLite a zahrnuje předchozí měsíc nebo rok, pokud tam začíná týden.
+
+Jde o rozšíření mock API, které původní CRM neposkytuje. Graf a projektová tabulka nadále používají `GET /crm/time-entries` s vlastními filtry. Existující `/crm/time-tracking/report` je v CRM administrátorský finanční report a v mocku není implementován.
 
 Jde o kompatibilní podmnožinu pro tento klient, nikoliv úplnou repliku CRM. Aktivity, úkoly, kalendář, GitLab, sazby, administrátorská oprávnění, změna hesla a ochrana produkčního přihlášení nejsou simulovány. Nepodporované položky při zápisu jsou odmítnuty. Metadata projektů jsou zjednodušená; doplňující pole původního CRM nejsou pro klienta potřeba. Validace mocku navíc odmítá některé nesmyslné datumové hodnoty. Chybové kódy mimo používané případy nemusí být totožné s CRM.
 

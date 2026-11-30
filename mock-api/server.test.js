@@ -174,6 +174,71 @@ test('pagination rejects invalid or duplicate parameters', async t => {
   }
 });
 
+test('summary requires session, isolates users and updates after timer stop and deletion', async t => {
+  const { client } = await fixture(t, { now: () => Date.parse('2027-01-03T12:00:00Z') });
+  const c = client(), other = client();
+  const endpoint = '/crm/time-tracking/summary';
+  assert.equal((await c('GET', endpoint)).status, 401);
+  await login(c, 'other@example.test'); await login(other);
+  for (const [date, duration, projectId] of [
+    ['2027-01-03', 60, 1], ['2027-01-01', 30, 2], ['2026-12-29', 45, null],
+    ['2026-12-27', 500, 1], ['2027-01-04', 500, 1],
+  ]) {
+    assert.equal((await c('POST', '/crm/time-entries', {
+      title: 'Souhrn', project_id: projectId, started_at: `${date}T10:00:00`, duration_minutes: duration,
+    })).status, 200);
+  }
+  await other('POST', '/crm/time-entries', {
+    title: 'Cizí práce', started_at: '2027-01-03T10:00:00', duration_minutes: 2000,
+  });
+  const timer = await c('POST', '/crm/time-entries/start', { title: 'Timer', started_at: '2027-01-03T12:00:00' });
+  assert.equal(timer.status, 200);
+  const expected = { date: '2027-01-03', timezone: 'Europe/Prague', day_minutes: 60, week_minutes: 135, month_minutes: 90 };
+  assert.deepEqual((await c('GET', endpoint)).data, expected);
+  assert.deepEqual((await c('GET', `${endpoint}?user_id=1&project_id=2&from=2000-01-01`)).data, expected);
+
+  await c('POST', `/crm/time-entries/${timer.data.id}/stop`, { ended_at: '2027-01-03T12:20:00' });
+  assert.deepEqual((await c('GET', endpoint)).data, { ...expected, day_minutes: 80, week_minutes: 155, month_minutes: 110 });
+  await c('DELETE', `/crm/time-entries/${timer.data.id}`);
+  assert.deepEqual((await c('GET', endpoint)).data, expected);
+});
+
+test('summary handles Prague midnight, month boundary and new calendar week', async t => {
+  let now = Date.parse('2026-11-30T22:30:00Z');
+  const { client } = await fixture(t, { now: () => now });
+  const c = client(); await login(c, 'other@example.test');
+  for (const [date, duration] of [['2026-11-01', 30], ['2026-11-29', 20], ['2026-11-30', 10], ['2026-12-01', 50]]) {
+    await c('POST', '/crm/time-entries', { title: 'Práce', started_at: `${date}T10:00:00`, duration_minutes: duration });
+  }
+  const endpoint = '/crm/time-tracking/summary';
+  assert.deepEqual((await c('GET', endpoint)).data, {
+    date: '2026-11-30', timezone: 'Europe/Prague', day_minutes: 10, week_minutes: 10, month_minutes: 60,
+  });
+  now += 60 * 60_000;
+  assert.deepEqual((await c('GET', endpoint)).data, {
+    date: '2026-12-01', timezone: 'Europe/Prague', day_minutes: 50, week_minutes: 60, month_minutes: 50,
+  });
+  now = Date.parse('2026-12-07T12:00:00Z');
+  assert.deepEqual((await c('GET', endpoint)).data, {
+    date: '2026-12-07', timezone: 'Europe/Prague', day_minutes: 0, week_minutes: 0, month_minutes: 50,
+  });
+});
+
+test('summary returns zeros for empty data and respects Prague daylight saving time', async t => {
+  const { client } = await fixture(t, { now: () => Date.parse('2026-03-29T22:30:00Z') });
+  const c = client(); await login(c, 'other@example.test');
+  const endpoint = '/crm/time-tracking/summary';
+  assert.deepEqual((await c('GET', endpoint)).data, {
+    date: '2026-03-30', timezone: 'Europe/Prague', day_minutes: 0, week_minutes: 0, month_minutes: 0,
+  });
+  for (const [date, duration] of [['2026-03-29', 80], ['2026-03-30', 10]]) {
+    await c('POST', '/crm/time-entries', { title: 'Práce', started_at: `${date}T10:00:00`, duration_minutes: duration });
+  }
+  assert.deepEqual((await c('GET', endpoint)).data, {
+    date: '2026-03-30', timezone: 'Europe/Prague', day_minutes: 10, week_minutes: 10, month_minutes: 90,
+  });
+});
+
 test('invalid input does not mutate data', async t => {
   const { client } = await fixture(t); const c = client(); await login(c);
   for (const body of [

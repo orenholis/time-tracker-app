@@ -67,6 +67,15 @@ export function openDatabase({ databaseFile = ':memory:', legacyDataFile = null,
     projects: () => db.prepare('SELECT * FROM projects').all().map(p => ({ ...p,
       is_active: Boolean(p.is_active), is_billable_default: Boolean(p.is_billable_default), members: [], tasks: [], activities: [] })),
     entries: () => db.prepare('SELECT * FROM time_entries').all().map(entryRow),
+    summary(userId, today, weekFrom, monthFrom, toExclusive) {
+      return db.prepare(`
+        SELECT COALESCE(SUM(CASE WHEN started_at >= ? THEN duration_minutes ELSE 0 END), 0) AS day_minutes,
+               COALESCE(SUM(CASE WHEN started_at >= ? THEN duration_minutes ELSE 0 END), 0) AS week_minutes,
+               COALESCE(SUM(CASE WHEN started_at >= ? THEN duration_minutes ELSE 0 END), 0) AS month_minutes
+        FROM time_entries
+        WHERE user_id = ? AND is_running = 0 AND started_at >= ? AND started_at < ?
+      `).get(today, weekFrom, monthFrom, userId, weekFrom < monthFrom ? weekFrom : monthFrom, toExclusive);
+    },
     nextId: () => Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'time_entries'").get()?.seq ?? 0) + 1,
     saveEntry(e) {
       db.prepare(`INSERT INTO time_entries (${entryColumns}) VALUES (${entryColumns.map(() => '?')})
