@@ -14,13 +14,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import cz.trexify.timetracker.AppContainer
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.TimeEntry
@@ -51,9 +55,11 @@ fun MainScreen(
     authState: AuthUiState,
     onLogout: () -> Unit = {},
 ) {
-    var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Tracking) }
-    val screens = rememberSaveableStateHolder()
     val userId = authState.user?.id ?: return
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentScreen = AppScreen.entries.find { it.route == backStackEntry?.destination?.route }
+        ?: AppScreen.Tracking
     val projectsFactory = remember(container) {
         viewModelFactory { initializer { ProjectsViewModel(container.projectsRepository) } }
     }
@@ -72,19 +78,35 @@ fun MainScreen(
             )
         },
         selectedScreen = currentScreen,
-        onScreenSelected = { currentScreen = it },
+        onScreenSelected = { screen ->
+            if (screen != currentScreen) {
+                navController.navigate(screen.route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        },
     ) {
-        screens.SaveableStateProvider(currentScreen.name) {
-            when (currentScreen) {
-                AppScreen.Tracking -> TrackingRoute(
+        NavHost(
+            navController = navController,
+            startDestination = AppScreen.Tracking.route,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            composable(AppScreen.Tracking.route) {
+                TrackingRoute(
                     container = container,
                     userId = userId,
                     projectsViewModel = projects,
                     isLoading = authState.isLoading,
                     error = authState.error,
                 )
-                AppScreen.History -> HistoryRoute(container, userId, projects)
-                AppScreen.Statistics -> StatisticsRoute(container, userId, projects)
+            }
+            composable(AppScreen.History.route) {
+                HistoryRoute(container, userId, projects)
+            }
+            composable(AppScreen.Statistics.route) {
+                StatisticsRoute(container, userId, projects)
             }
         }
     }

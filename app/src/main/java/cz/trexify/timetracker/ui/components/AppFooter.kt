@@ -42,10 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import cz.trexify.timetracker.R
 
-enum class AppScreen {
-    Tracking,
-    History,
-    Statistics,
+enum class AppScreen(val route: String) {
+    Tracking("tracking"),
+    History("history"),
+    Statistics("statistics"),
 }
 
 @Composable
