@@ -4,6 +4,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 class CrmClient(baseUrl: String) {
@@ -17,6 +18,16 @@ class CrmClient(baseUrl: String) {
                 .cookieJar(cookies)
                 .callTimeout(20, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(false)
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    try {
+                        chain.proceed(request)
+                    } catch (error: IOException) {
+                        if (request.method != "GET" || chain.call().isCanceled()) throw error
+
+                        chain.proceed(request)
+                    }
+                }
                 .build()
         )
         .addConverterFactory(GsonConverterFactory.create())

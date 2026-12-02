@@ -36,7 +36,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.delay
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
@@ -95,10 +94,7 @@ fun TrackingScreen(
 
         LaunchedEffect(lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                while (true) {
-                    refresh?.invoke()
-                    delay(10_000)
-                }
+                refresh?.invoke()
             }
         }
     }
@@ -149,6 +145,15 @@ fun TrackingScreen(
         val message = error ?: projectsState.error ?: state.refreshError ?: state.saveError
         if (message != null) {
             Text(message, color = MaterialTheme.colorScheme.error)
+
+            if (onRefresh != null && (state.requiresRefresh || projectsState.error != null)) {
+                OutlinedButton(
+                    onClick = onRefresh,
+                    enabled = !isLoading && !state.isSaving && !state.isRefreshing && !projectsState.isLoading,
+                ) {
+                    Text("Zkusit znovu")
+                }
+            }
         }
 
         if (projectsState.isLoaded && projects.isEmpty()) {
