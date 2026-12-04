@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.statistics
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.res.stringResource
 import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
@@ -59,12 +61,18 @@ internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsView
         viewModelFactory { initializer { StatisticsViewModel(container.statisticsRepository) } }
     }
     val model: StatisticsViewModel = viewModel(key = "statistics:$userId", factory = factory)
+    val activity = LocalActivity.current
     val state by model.state.collectAsStateWithLifecycle()
     val projectsState by projectsViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(model) {
-        model.loadSummary()
-        model.loadEntries()
+        model.loadIfNeeded()
+    }
+
+    DisposableEffect(model, activity) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) model.invalidate()
+        }
     }
 
     StatisticsScreen(

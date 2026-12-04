@@ -47,6 +47,19 @@ class StatisticsViewModel(
     val state = mutableState.asStateFlow()
     private var entriesJob: Job? = null
     private var summaryJob: Job? = null
+    private var needsRefresh = true
+
+    fun loadIfNeeded() {
+        if (!needsRefresh) return
+
+        needsRefresh = false
+        loadSummary()
+        loadEntries()
+    }
+
+    fun invalidate() {
+        needsRefresh = true
+    }
 
     fun loadSummary() {
         if (summaryJob?.isActive == true) return
