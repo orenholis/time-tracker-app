@@ -42,6 +42,7 @@ import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.statistics.StatisticsRoute
 import cz.trexify.timetracker.ui.statistics.StatisticsScreen
 import cz.trexify.timetracker.ui.statistics.StatisticsUiState
+import cz.trexify.timetracker.ui.statistics.calculateStatistics
 import cz.trexify.timetracker.ui.statistics.dateRange
 import cz.trexify.timetracker.ui.tracking.TrackingRoute
 import cz.trexify.timetracker.ui.tracking.TrackingScreen
@@ -157,6 +158,13 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
             TimeEntry(3, 2, "Dlouhý název archivovaného projektu", "Úpravy", null, "${previewToday.minusDays(1)}T14:00:00", 45),
         )
     }
+    val filteredStatisticsEntries = statisticsEntries.filter {
+        LocalDate.parse(it.startedAt.take(10)) in statisticsPeriod &&
+            (statisticsState.filteredProjectId == null || it.projectId == statisticsState.filteredProjectId)
+    }
+    val previewStatistics = remember(filteredStatisticsEntries, statisticsState.filteredTimePeriod, previewToday) {
+        calculateStatistics(filteredStatisticsEntries, statisticsState.filteredTimePeriod, previewToday)
+    }
     val historyEntries = remember {
         listOf(
             TimeEntry(101, 1, "Ukázkový web", "Úpravy přihlašovací obrazovky", "Rozpracované úpravy podle zpětné vazby.", "2026-11-28T10:15:00", 0, true),
@@ -228,10 +236,8 @@ internal fun MainScreenPreviewContent(initialScreen: AppScreen = AppScreen.Track
                 AppScreen.Statistics -> StatisticsScreen(
                     state = statisticsState.copy(
                         summary = TimeSummary(previewToday.toString(), "Europe/Prague", 185, 230, 230),
-                        timeEntries = statisticsEntries.filter {
-                            LocalDate.parse(it.startedAt.take(10)) in statisticsPeriod &&
-                                (statisticsState.filteredProjectId == null || it.projectId == statisticsState.filteredProjectId)
-                        },
+                        timeEntries = filteredStatisticsEntries,
+                        statistics = previewStatistics,
                     ),
                     projectsState = ProjectsUiState(
                         projects = listOf(

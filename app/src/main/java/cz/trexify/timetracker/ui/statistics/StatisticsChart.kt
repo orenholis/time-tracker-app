@@ -35,45 +35,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import cz.trexify.timetracker.data.TimeEntry
-import java.time.LocalDate
-import java.time.OffsetDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import kotlin.math.ceil
-
-internal data class DailyWorkTime(val date: LocalDate, val minutes: Long)
-
-internal fun dailyWorkTime(
-    entries: List<TimeEntry>,
-    period: FiltrationTimePeriod,
-    today: LocalDate,
-): List<DailyWorkTime> {
-    val range = period.dateRange(today)
-    val byDate = entries.filterNot { it.isRunning }.mapNotNull { entry ->
-        entryDate(entry.startedAt)?.takeIf { it in range }?.let { it to entry.durationMinutes }
-    }.groupBy({ it.first }, { it.second }).mapValues { (_, minutes) -> minutes.sum() }
-
-    return List(ChronoUnit.DAYS.between(range.start, range.endInclusive).toInt() + 1) { offset ->
-        val date = range.start.plusDays(offset.toLong())
-        DailyWorkTime(date, byDate[date] ?: 0L)
-    }
-}
-
-private fun entryDate(value: String): LocalDate? = runCatching {
-    OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Europe/Prague")).toLocalDate()
-}.getOrElse {
-    runCatching { LocalDate.parse(value.take(10)) }.getOrNull()
-}
 
 @Composable
-internal fun StatisticsChart(entries: List<TimeEntry>, period: FiltrationTimePeriod) {
-    val today = LocalDate.now(ZoneId.of("Europe/Prague"))
-    val days = remember(entries, period, today) { dailyWorkTime(entries, period, today) }
+internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimePeriod) {
+    val days = statistics.days
+    if (days.isEmpty()) return
     var selectedDay by rememberSaveable(period) { mutableStateOf(days.last().date.toEpochDay()) }
     val selected = days.find { it.date.toEpochDay() == selectedDay } ?: days.last()
-    val maxMinutes = (ceil(days.maxOf { it.minutes } / 60.0) * 60).coerceAtLeast(60.0)
+    val maxMinutes = statistics.chartMaxMinutes
     val scroll = rememberScrollState()
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val barColor = MaterialTheme.colorScheme.primary

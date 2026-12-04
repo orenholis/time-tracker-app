@@ -91,12 +91,6 @@ internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsView
 fun formatTime(minutes: Long): String =
     stringResource(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
 
-data class ProjectStatistics(
-    val projectName: String,
-    val entriesCount: Int,
-    val minutesSum: Long,
-)
-
 @Composable
 fun StatisticsScreen(
     state: StatisticsUiState = StatisticsUiState(),
@@ -113,22 +107,7 @@ fun StatisticsScreen(
         onFiltrationChange(period, state.filteredProjectId)
     }
 
-    val noProject = stringResource(R.string.no_project)
-    val statistics = remember(state.timeEntries, noProject) {
-        state.timeEntries
-            .filterNot { it.isRunning }
-            .fold(mutableMapOf<Long?, ProjectStatistics>()) { accumulator, entry ->
-                val previous = accumulator[entry.projectId]
-
-                accumulator[entry.projectId] = ProjectStatistics(
-                    projectName = entry.projectName ?: noProject,
-                    entriesCount = (previous?.entriesCount ?: 0) + 1,
-                    minutesSum = (previous?.minutesSum ?: 0L) + entry.durationMinutes,
-                )
-
-                accumulator
-            }
-    }
+    val statistics = state.statistics
 
     val isLoading = state.isLoadingEntries || projectsState.isLoading || state.isLoadingSummary
     val errors = listOfNotNull(projectsState.error, state.entriesError, state.summaryError).distinct()
@@ -172,14 +151,14 @@ fun StatisticsScreen(
         }
 
         if (!state.isLoadingEntries && state.entriesError == null && !state.requiresRefresh) {
-            if (statistics.isEmpty()) {
+            if (statistics.projects.isEmpty()) {
                 Text(
                     text = stringResource(R.string.statistics_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                StatisticsChart(entries = state.timeEntries, period = state.filteredTimePeriod)
+                StatisticsChart(statistics = statistics, period = state.filteredTimePeriod)
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     StatisticsTableRow(
@@ -191,9 +170,9 @@ fun StatisticsScreen(
                     )
                     HorizontalDivider()
 
-                    statistics.values.sortedBy { it.projectName.lowercase() }.forEach { row ->
+                    statistics.projects.forEach { row ->
                         StatisticsTableRow(
-                            projectName = row.projectName,
+                            projectName = row.projectName ?: stringResource(R.string.no_project),
                             entries = row.entriesCount.toString(),
                             time = formatTime(row.minutesSum),
                         )
