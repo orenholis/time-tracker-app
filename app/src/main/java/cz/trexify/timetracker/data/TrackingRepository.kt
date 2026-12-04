@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.data
 
+import cz.trexify.timetracker.R
+
 class TrackingRepository(
     private val api: TrackingApi,
 ) {
@@ -21,14 +23,14 @@ class TrackingRepository(
 
     suspend fun save(entry: NewTimeEntry): TimeEntry {
         validateDetails(entry.projectId, entry.title)
-        require(entry.durationMinutes in 1..5_256_000) { "Neplatná délka záznamu." }
+        if (entry.durationMinutes !in 1..5_256_000) throw ValidationException(R.string.validation_duration)
 
         return api.createEntry(entry)
     }
 
     private fun validateDetails(projectId: Long, title: String) {
-        require(projectId > 0) { "Vyber projekt." }
-        require(title.isNotBlank() && title.length <= 255) { "Název musí mít 1 až 255 znaků." }
+        if (projectId <= 0) throw ValidationException(R.string.validation_project_required)
+        if (title.isBlank() || title.length > 255) throw ValidationException(R.string.validation_title)
     }
 
 }

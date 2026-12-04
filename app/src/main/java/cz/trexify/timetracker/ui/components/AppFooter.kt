@@ -1,4 +1,6 @@
 package cz.trexify.timetracker.ui.components
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +42,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import cz.trexify.timetracker.R
 
 enum class AppScreen(val route: String) {
     Tracking("tracking"),
@@ -109,21 +110,21 @@ fun AppFooter(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppScreenNavigationIcon(
-                title = "Statistiky",
+                title = stringResource(R.string.navigation_statistics),
                 icon = R.drawable.ic_statistics,
                 selected = selectedScreen == AppScreen.Statistics,
                 onClick = { onScreenSelected(AppScreen.Statistics) },
             )
 
             AppScreenNavigationIcon(
-                title = "Měření",
+                title = stringResource(R.string.navigation_tracking),
                 icon = R.drawable.ic_timer,
                 selected = selectedScreen == AppScreen.Tracking,
                 onClick = { onScreenSelected(AppScreen.Tracking) },
             )
 
             AppScreenNavigationIcon(
-                title = "Historie",
+                title = stringResource(R.string.navigation_history),
                 icon = R.drawable.ic_history,
                 selected = selectedScreen == AppScreen.History,
                 onClick = { onScreenSelected(AppScreen.History) },

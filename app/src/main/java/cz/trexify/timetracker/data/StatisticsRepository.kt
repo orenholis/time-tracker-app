@@ -1,5 +1,6 @@
 package cz.trexify.timetracker.data
 
+import cz.trexify.timetracker.R
 import java.time.LocalDate
 
 class StatisticsRepository(
@@ -12,8 +13,8 @@ class StatisticsRepository(
         to: LocalDate,
         projectId: Long? = null,
     ): List<TimeEntry> {
-        require(!to.isBefore(from)) { "Konec období nesmí být před začátkem." }
-        require(projectId == null || projectId > 0) { "Neplatný projekt." }
+        if (to.isBefore(from)) throw ValidationException(R.string.validation_period)
+        if (projectId != null && projectId <= 0) throw ValidationException(R.string.validation_project)
 
         return api.entries(from.toString(), to.toString(), projectId)
     }

@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.tracking.manual
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,7 +86,7 @@ internal fun ManualEntryForm(
                 )
             },
         ) {
-            Text("Uložit záznam")
+            Text(stringResource(R.string.save_entry))
         }
 
         if (draft.hasChanges || hours.isNotBlank() || minutes.isNotBlank() || date != today()) {
@@ -117,8 +119,8 @@ private fun ManualTimeFields(
             value = date,
             onValueChange = onDateChange,
             enabled = enabled,
-            label = { Text("Datum") },
-            supportingText = { Text("RRRR-MM-DD") },
+            label = { Text(stringResource(R.string.date_label)) },
+            supportingText = { Text(stringResource(R.string.date_hint)) },
             isError = !validDate,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -128,7 +130,7 @@ private fun ManualTimeFields(
             DurationField(
                 value = hours,
                 onValueChange = onHoursChange,
-                label = "Hodiny (0–999)",
+                label = stringResource(R.string.hours_label),
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
             )
@@ -136,7 +138,7 @@ private fun ManualTimeFields(
             DurationField(
                 value = minutes,
                 onValueChange = onMinutesChange,
-                label = "Minuty (0–59)",
+                label = stringResource(R.string.minutes_label),
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
             )
@@ -144,7 +146,7 @@ private fun ManualTimeFields(
 
         if (!validDuration && (hours.isNotEmpty() || minutes.isNotEmpty())) {
             Text(
-                "Zadej kladnou délku v uvedeném rozsahu.",
+                stringResource(R.string.duration_invalid),
                 color = MaterialTheme.colorScheme.error,
             )
         }

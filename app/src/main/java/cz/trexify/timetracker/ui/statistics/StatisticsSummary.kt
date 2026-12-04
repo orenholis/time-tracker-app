@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.statistics
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,22 +18,22 @@ import cz.trexify.timetracker.data.TimeSummary
 @Composable
 internal fun StatisticsSummary(summary: TimeSummary?) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Celkový odpracovaný čas", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.statistics_total), style = MaterialTheme.typography.titleMedium)
         Text(
-            text = "Všechny projekty · dokončené záznamy",
+            text = stringResource(R.string.statistics_summary_description),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         listOf(
-            "Dnes" to summary?.dayMinutes,
-            "Tento týden" to summary?.weekMinutes,
-            "Tento měsíc" to summary?.monthMinutes,
+            stringResource(R.string.period_today) to summary?.dayMinutes,
+            stringResource(R.string.period_this_week) to summary?.weekMinutes,
+            stringResource(R.string.period_this_month) to summary?.monthMinutes,
         ).forEach { (label, minutes) ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = minutes?.let { formatTime(it) } ?: "—",
+                    text = minutes?.let { formatTime(it) } ?: stringResource(R.string.value_unavailable),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,

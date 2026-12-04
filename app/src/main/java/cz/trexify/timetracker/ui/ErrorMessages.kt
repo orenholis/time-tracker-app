@@ -1,17 +1,35 @@
 package cz.trexify.timetracker.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
+import cz.trexify.timetracker.data.ValidationException
 import retrofit2.HttpException
 import java.io.IOException
 
-internal fun errorMessage(error: Exception): String = when (error) {
+sealed interface UiText {
+    data class Resource(@StringRes val id: Int, val arguments: List<Any> = emptyList()) : UiText
+    data class Dynamic(val value: String) : UiText
+
+    @Composable
+    fun asString(): String = when (this) {
+        is Resource -> stringResource(id, *arguments.toTypedArray())
+        is Dynamic -> value
+    }
+}
+
+internal fun errorMessage(error: Exception): UiText = when (error) {
     is HttpException -> when (error.code()) {
-        401, 403 -> "Relace vypršela nebo nemáš oprávnění. Přihlas se znovu."
-        400 -> "API odmítlo požadavek. Zkontroluj údaje a aktuální stav měření."
-        404 -> "Projekt nebo záznam už není dostupný."
-        else -> "Chyba API (${error.code()}). Zkus akci zopakovat."
+        401, 403 -> UiText.Resource(R.string.error_session_expired)
+        400 -> UiText.Resource(R.string.error_request_rejected)
+        404 -> UiText.Resource(R.string.error_entry_unavailable)
+        else -> UiText.Resource(R.string.error_api_retry, listOf(error.code()))
     }
 
-    is IOException -> "Nepodařilo se připojit. Zkontroluj připojení k internetu."
-    is IllegalArgumentException -> error.message ?: "Zkontroluj vyplněné údaje."
-    else -> "Operace se nezdařila. Zkus ji zopakovat."
+    is IOException -> UiText.Resource(R.string.error_connection)
+    is ValidationException -> UiText.Resource(error.messageId)
+    is IllegalArgumentException -> error.message?.let { UiText.Dynamic(it) }
+        ?: UiText.Resource(R.string.error_invalid_input)
+    else -> UiText.Resource(R.string.error_operation_retry)
 }

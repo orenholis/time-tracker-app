@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.history
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +24,7 @@ internal fun HistoryError(
     ) {
         Text(message, color = MaterialTheme.colorScheme.error)
         OutlinedButton(onClick = onRetry, enabled = !isLoading) {
-            Text("Zkusit znovu")
+            Text(stringResource(R.string.retry))
         }
     }
 }

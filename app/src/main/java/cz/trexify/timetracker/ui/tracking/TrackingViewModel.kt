@@ -2,6 +2,7 @@ package cz.trexify.timetracker.ui.tracking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cz.trexify.timetracker.ui.UiText
 import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.StartTimeEntry
@@ -17,9 +18,9 @@ data class TrackingUiState(
     val activeTimer: TimeEntry? = null,
     val requiresRefresh: Boolean = true,
     val isRefreshing: Boolean = false,
-    val refreshError: String? = null,
+    val refreshError: UiText? = null,
     val isSaving: Boolean = false,
-    val saveError: String? = null,
+    val saveError: UiText? = null,
     val savedEntry: TimeEntry? = null,
     val lastSavedEntry: TimeEntry? = null,
 )

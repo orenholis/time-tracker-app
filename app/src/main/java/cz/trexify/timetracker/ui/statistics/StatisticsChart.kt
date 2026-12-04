@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.statistics
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -39,7 +41,6 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.ceil
 
 internal data class DailyWorkTime(val date: LocalDate, val minutes: Long)
@@ -77,15 +78,17 @@ internal fun StatisticsChart(entries: List<TimeEntry>, period: FiltrationTimePer
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val barColor = MaterialTheme.colorScheme.primary
     val inactiveBarColor = barColor.copy(alpha = 0.55f)
-    val dateFormat = remember { DateTimeFormatter.ofPattern("d. M. yyyy") }
-    val shortDateFormat = remember { DateTimeFormatter.ofPattern("d.M.") }
+    val datePattern = stringResource(R.string.date_pattern)
+    val shortDatePattern = stringResource(R.string.short_date_pattern)
+    val dateFormat = remember(datePattern) { DateTimeFormatter.ofPattern(datePattern) }
+    val shortDateFormat = remember(shortDatePattern) { DateTimeFormatter.ofPattern(shortDatePattern) }
 
     LaunchedEffect(period, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Odpracovaný čas", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.statistics_chart_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            text = "${selected.date.format(dateFormat)} · ${formatTime(selected.minutes)}",
+            text = stringResource(R.string.date_and_duration, selected.date.format(dateFormat), formatTime(selected.minutes)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -98,7 +101,11 @@ internal fun StatisticsChart(entries: List<TimeEntry>, period: FiltrationTimePer
                 listOf(maxMinutes, maxMinutes / 2, 0.0).forEach { minutes ->
                     val hours = minutes / 60
                     Text(
-                        text = if (hours % 1 == 0.0) "${hours.toLong()} h" else String.format(Locale.forLanguageTag("cs"), "%.1f h", hours),
+                        text = if (hours % 1 == 0.0) {
+                            stringResource(R.string.duration_hours, hours.toLong())
+                        } else {
+                            stringResource(R.string.duration_hours_decimal, hours)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -115,6 +122,11 @@ internal fun StatisticsChart(entries: List<TimeEntry>, period: FiltrationTimePer
                 Row(modifier = Modifier.horizontalScroll(scroll)) {
                     days.forEach { day ->
                         val isSelected = day.date == selected.date
+                        val dayDescription = stringResource(
+                            R.string.statistics_day_description,
+                            day.date.format(dateFormat),
+                            formatTime(day.minutes),
+                        )
                         Column(
                             modifier = Modifier.width(48.dp)
                                 .selectable(
@@ -123,7 +135,7 @@ internal fun StatisticsChart(entries: List<TimeEntry>, period: FiltrationTimePer
                                     onClick = { selectedDay = day.date.toEpochDay() },
                                 )
                                 .semantics {
-                                    contentDescription = "${day.date.format(dateFormat)}, ${formatTime(day.minutes)}"
+                                    contentDescription = dayDescription
                                 },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -153,7 +165,11 @@ internal fun StatisticsChart(entries: List<TimeEntry>, period: FiltrationTimePer
         }
 
         Text(
-            text = "${days.first().date.format(dateFormat)} – ${days.last().date.format(dateFormat)}. Klepnutím vyber den; graf lze posouvat vodorovně.",
+            text = stringResource(
+                R.string.statistics_chart_hint,
+                days.first().date.format(dateFormat),
+                days.last().date.format(dateFormat),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.history
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -92,7 +94,7 @@ fun HistoryScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             ) {
                 HistoryError(
-                    message = errors.joinToString("\n"),
+                    message = errors.map { it.asString() }.joinToString("\n"),
                     onRetry = {
                         if (projectsState.error != null) onRetryProjects()
                         if (state.entriesError != null) onRetry()
@@ -128,12 +130,12 @@ fun HistoryScreen(
                                 enabled = !state.isLoadingEntries,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(if (state.isLoadingEntries) "Načítání…" else "Načíst další")
+                                Text(if (state.isLoadingEntries) stringResource(R.string.loading) else stringResource(R.string.load_more))
                             }
                         }
                         state.isLoadingEntries -> LinearProgressIndicator(Modifier.fillMaxWidth())
                         !state.requiresRefresh && state.entriesError == null && entries.isEmpty() -> Text(
-                            text = "Pro vybrané filtry nejsou žádné záznamy.",
+                            text = stringResource(R.string.history_empty),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -145,7 +147,9 @@ fun HistoryScreen(
 
 @Composable
 internal fun HistoryEntryRow(entry: TimeEntry) {
-    val date = remember(entry.startedAt) { formatHistoryDate(entry.startedAt) }
+    val datePattern = stringResource(R.string.date_pattern)
+    val date = remember(entry.startedAt, datePattern) { formatHistoryDate(entry.startedAt, datePattern) }
+        ?: stringResource(R.string.unknown_date)
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -168,7 +172,7 @@ internal fun HistoryEntryRow(entry: TimeEntry) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = entry.projectName?.takeIf { it.isNotBlank() } ?: "Bez projektu",
+                    text = entry.projectName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.no_project),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -180,7 +184,7 @@ internal fun HistoryEntryRow(entry: TimeEntry) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = if (entry.isRunning) "Běží" else formatTime(entry.durationMinutes),
+                    text = if (entry.isRunning) stringResource(R.string.entry_running) else formatTime(entry.durationMinutes),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (entry.isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -205,13 +209,13 @@ internal fun HistoryEntryRow(entry: TimeEntry) {
     }
 }
 
-private fun formatHistoryDate(value: String): String {
+private fun formatHistoryDate(value: String, pattern: String): String? {
     val date = runCatching {
         OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Europe/Prague")).toLocalDate()
     }.getOrElse {
         runCatching { LocalDateTime.parse(value).toLocalDate() }.getOrNull()
     }
-    return date?.format(DateTimeFormatter.ofPattern("d. M. yyyy")) ?: "Neznámé datum"
+    return date?.format(DateTimeFormatter.ofPattern(pattern))
 }
 
 @Preview(name = "Historie s hlavičkou a navigací", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)

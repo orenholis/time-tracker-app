@@ -3,8 +3,11 @@ package cz.trexify.timetracker.ui.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.JsonParser
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.AuthRepository
 import cz.trexify.timetracker.data.User
+import cz.trexify.timetracker.data.ValidationException
+import cz.trexify.timetracker.ui.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +19,7 @@ import java.io.IOException
 data class AuthUiState(
     val user: User? = null,
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
@@ -35,8 +38,8 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
     }
 
     fun login(email: String, password: String) = runRequest {
-        require(email.isNotBlank() && password.isNotBlank()) {
-            "Vyplňte e-mail a heslo."
+        if (email.isBlank() || password.isBlank()) {
+            throw ValidationException(R.string.error_credentials_required)
         }
 
         val user = repository.login(email.trim(), password)
@@ -68,21 +71,24 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         }
     }
 
-    private fun errorMessage(error: Exception): String = when (error) {
+    private fun errorMessage(error: Exception): UiText = when (error) {
         is HttpException -> {
-            if (error.code() == 401) "Nesprávný e-mail nebo heslo."
+            if (error.code() == 401) UiText.Resource(R.string.error_wrong_credentials)
             else runCatching {
                 JsonParser
                     .parseString(error.response()?.errorBody()?.string())
                     .asJsonObject["error"]
                     .asString
-            }.getOrNull() ?: "Chyba API (${error.code()})."
+            }.getOrNull()?.let { UiText.Dynamic(it) }
+                ?: UiText.Resource(R.string.error_auth_api, listOf(error.code()))
         }
 
-        is IOException -> "API není dostupné. Zkontrolujte připojení a spuštění mock serveru."
+        is IOException -> UiText.Resource(R.string.error_auth_connection)
 
-        is IllegalArgumentException -> error.message ?: "Zkontrolujte zadané údaje."
+        is ValidationException -> UiText.Resource(error.messageId)
+        is IllegalArgumentException -> error.message?.let { UiText.Dynamic(it) }
+            ?: UiText.Resource(R.string.error_auth_input)
 
-        else -> "Operace se nezdařila. Zkuste ji znovu."
+        else -> UiText.Resource(R.string.error_auth_retry)
     }
 }

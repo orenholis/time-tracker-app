@@ -1,4 +1,6 @@
 package cz.trexify.timetracker.ui.tracking
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.ui.tooling.preview.Preview
 import cz.trexify.timetracker.ui.MainScreenPreviewContent
 import cz.trexify.timetracker.ui.components.AppScreen
@@ -27,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import cz.trexify.timetracker.ui.UiText
 import cz.trexify.timetracker.AppContainer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -50,7 +53,7 @@ internal fun TrackingRoute(
     userId: Long,
     projectsViewModel: ProjectsViewModel,
     isLoading: Boolean,
-    error: String?,
+    error: UiText?,
 ) {
     val repository = container.trackingRepository
     val factory = remember(repository) {
@@ -79,7 +82,7 @@ internal fun TrackingRoute(
 @Composable
 fun TrackingScreen(
     isLoading: Boolean = false,
-    error: String? = null,
+    error: UiText? = null,
     state: TrackingUiState = TrackingUiState(),
     projectsState: ProjectsUiState = ProjectsUiState(),
     onRefresh: (() -> Unit)? = null,
@@ -126,7 +129,7 @@ fun TrackingScreen(
                 enabled = canOperate && showManual,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Časovač")
+                Text(stringResource(R.string.tracking_timer))
             }
 
             OutlinedButton(
@@ -134,7 +137,7 @@ fun TrackingScreen(
                 enabled = canOperate && !hasTimer && !showManual,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Ruční zadání")
+                Text(stringResource(R.string.tracking_manual))
             }
         }
 
@@ -144,20 +147,20 @@ fun TrackingScreen(
 
         val message = error ?: projectsState.error ?: state.refreshError ?: state.saveError
         if (message != null) {
-            Text(message, color = MaterialTheme.colorScheme.error)
+            Text(message.asString(), color = MaterialTheme.colorScheme.error)
 
             if (onRefresh != null && (state.requiresRefresh || projectsState.error != null)) {
                 OutlinedButton(
                     onClick = onRefresh,
                     enabled = !isLoading && !state.isSaving && !state.isRefreshing && !projectsState.isLoading,
                 ) {
-                    Text("Zkusit znovu")
+                    Text(stringResource(R.string.retry))
                 }
             }
         }
 
         if (projectsState.isLoaded && projects.isEmpty()) {
-            Text("Nejsou dostupné žádné aktivní projekty.")
+            Text(stringResource(R.string.tracking_no_projects))
         }
 
         key(state.lastSavedEntry?.id) {
@@ -180,9 +183,15 @@ fun TrackingScreen(
 private fun SavedEntrySummary(entry: TimeEntry) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
-        Text("Poslední uložený záznam", style = MaterialTheme.typography.titleSmall)
-        Text("${entry.projectName.orEmpty()} · ${entry.title}")
-        Text("${entry.startedAt.take(10)} · ${formatElapsedTime(entry.durationMinutes * 60_000)}")
+        Text(stringResource(R.string.tracking_last_saved), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.project_and_title, entry.projectName.orEmpty(), entry.title))
+        Text(
+            stringResource(
+                R.string.date_and_duration,
+                entry.startedAt.take(10),
+                formatElapsedTime(entry.durationMinutes * 60_000),
+            ),
+        )
 
         if (!entry.note.isNullOrBlank()) {
             Text(entry.note)

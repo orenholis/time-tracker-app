@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.tracking.timer
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +57,7 @@ internal fun TimerEntryForm(
         if (activeTimer != null) {
             EntryDetails(
                 projects = projects,
-                project = Project(activeTimer.projectId ?: 0, activeTimer.projectName ?: "Bez projektu", true),
+                project = Project(activeTimer.projectId ?: 0, activeTimer.projectName ?: stringResource(R.string.no_project), true),
                 title = activeTimer.title,
                 note = activeTimer.note.orEmpty(),
                 enabled = false,
@@ -93,7 +95,7 @@ internal fun TimerEntryForm(
 private fun TimerControls(timer: TimeEntry?, enabled: Boolean, onClick: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableStateOf(Instant.now()) }
-    val action = if (timer != null) "Zastavit a uložit" else "Spustit"
+    val action = if (timer != null) stringResource(R.string.stop_timer) else stringResource(R.string.start_timer)
 
     LaunchedEffect(timer, lifecycle) {
         if (timer == null) return@LaunchedEffect

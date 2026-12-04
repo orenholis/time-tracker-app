@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.history
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,15 +62,18 @@ internal fun HistoryFilters(
     val to = LocalDate.ofEpochDay(toDay)
     val invalidPeriod = to.isBefore(from)
     val project = projectsState.projects.find { it.id == projectId }
+    val expandedDescription = stringResource(
+        if (expanded) R.string.filters_expanded else R.string.filters_collapsed,
+    )
 
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
         OutlinedButton(
             onClick = { expanded = !expanded },
             modifier = Modifier.fillMaxWidth().semantics {
-                stateDescription = if (expanded) "Rozbaleno" else "Sbaleno"
+                stateDescription = expandedDescription
             },
         ) {
-            Text("Filtry", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.filters_label), modifier = Modifier.weight(1f))
             Icon(
                 imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
@@ -80,8 +85,8 @@ internal fun HistoryFilters(
                 modifier = Modifier.padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                HistoryDatePicker(label = "Datum od", date = from, onDateChange = { fromDay = it.toEpochDay() })
-                HistoryDatePicker(label = "Datum do", date = to, onDateChange = { toDay = it.toEpochDay() })
+                HistoryDatePicker(label = stringResource(R.string.date_from), date = from, onDateChange = { fromDay = it.toEpochDay() })
+                HistoryDatePicker(label = stringResource(R.string.date_to), date = to, onDateChange = { toDay = it.toEpochDay() })
                 ProjectPicker(
                     projects = projectsState.projects,
                     project = project,
@@ -92,7 +97,7 @@ internal fun HistoryFilters(
 
                 if (invalidPeriod) {
                     Text(
-                        text = "Datum do nesmí být před datem od.",
+                        text = stringResource(R.string.date_range_invalid),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -107,7 +112,7 @@ internal fun HistoryFilters(
                     enabled = !invalidPeriod && !state.isLoadingEntries,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Použít filtry")
+                    Text(stringResource(R.string.apply_filters))
                 }
                 TextButton(
                     onClick = {
@@ -119,7 +124,7 @@ internal fun HistoryFilters(
                     enabled = !state.isLoadingEntries,
                     modifier = Modifier.align(Alignment.End),
                 ) {
-                    Text("Obnovit výchozí")
+                    Text(stringResource(R.string.reset_filters))
                 }
             }
         }
@@ -142,7 +147,10 @@ private fun HistoryDatePicker(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(label, style = MaterialTheme.typography.labelMedium)
-            Text(date.format(DateTimeFormatter.ofPattern("d. M. yyyy")), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                date.format(DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern))),
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
         Icon(Icons.Default.DateRange, contentDescription = null)
     }
@@ -163,11 +171,11 @@ private fun HistoryDatePicker(
                         showDialog = false
                     },
                 ) {
-                    Text("Vybrat")
+                    Text(stringResource(R.string.select))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text("Zrušit") }
+                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.cancel)) }
             },
         ) {
             DatePicker(

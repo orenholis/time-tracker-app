@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.tracking.shared
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,10 +53,10 @@ internal fun EntryDetails(
         OutlinedTextField(
             value = title,
             onValueChange = onTitleChange,
-            label = { Text("Název záznamu") },
+            label = { Text(stringResource(R.string.entry_title_label)) },
             enabled = enabled,
             isError = title.trim().length > 255,
-            supportingText = { Text("Nejvýše 255 znaků") },
+            supportingText = { Text(stringResource(R.string.entry_title_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -62,7 +64,7 @@ internal fun EntryDetails(
         OutlinedTextField(
             value = note,
             onValueChange = onNoteChange,
-            label = { Text("Popis práce (nepovinný)") },
+            label = { Text(stringResource(R.string.entry_note_label)) },
             enabled = enabled,
             minLines = 2,
             maxLines = 4,
@@ -92,13 +94,13 @@ internal fun ProjectPicker(
         modifier = Modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
-            value = project?.name ?: if (onAllProjectsSelected != null) "Všechny projekty" else "",
+            value = project?.name ?: if (onAllProjectsSelected != null) stringResource(R.string.all_projects) else "",
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
             singleLine = true,
-            label = { Text("Projekt") },
-            placeholder = { Text("Vyber projekt") },
+            label = { Text(stringResource(R.string.project_label)) },
+            placeholder = { Text(stringResource(R.string.project_placeholder)) },
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled)
             },
@@ -120,7 +122,7 @@ internal fun ProjectPicker(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = item?.name ?: "Všechny projekty",
+                            text = item?.name ?: stringResource(R.string.all_projects),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -180,25 +182,25 @@ internal fun DiscardDraftButton(enabled: Boolean, onDiscard: () -> Unit) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
     TextButton(onClick = { showDialog = true }, enabled = enabled) {
-        Text("Zahodit rozpracovaný záznam")
+        Text(stringResource(R.string.discard_draft))
     }
 
     if (showDialog) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("Zahodit záznam?") },
-            text = { Text("Vyplněné údaje tohoto záznamu se odstraní.") },
+            title = { Text(stringResource(R.string.discard_title)) },
+            text = { Text(stringResource(R.string.discard_description)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDiscard()
                     showDialog = false
                 }) {
-                    Text("Zahodit")
+                    Text(stringResource(R.string.discard))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDialog = false }) {
-                    Text("Pokračovat v úpravách")
+                    Text(stringResource(R.string.continue_editing))
                 }
             },
         )

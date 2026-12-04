@@ -2,8 +2,10 @@ package cz.trexify.timetracker.ui.projects
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.ProjectsRepository
+import cz.trexify.timetracker.ui.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,7 @@ data class ProjectsUiState(
     val projects: List<Project> = emptyList(),
     val isLoading: Boolean = false,
     val isLoaded: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 class ProjectsViewModel(
@@ -39,12 +41,12 @@ class ProjectsViewModel(
             } catch (error: Exception) {
                 val message = when (error) {
                     is HttpException -> if (error.code() in listOf(401, 403)) {
-                        "Relace vypršela nebo nemáš oprávnění. Přihlas se znovu."
+                        UiText.Resource(R.string.error_session_expired)
                     } else {
-                        "Nepodařilo se načíst projekty (${error.code()})."
+                        UiText.Resource(R.string.error_projects_api, listOf(error.code()))
                     }
-                    is IOException -> "Nepodařilo se připojit. Zkontroluj připojení k internetu."
-                    else -> "Nepodařilo se načíst projekty. Zkus akci zopakovat."
+                    is IOException -> UiText.Resource(R.string.error_connection)
+                    else -> UiText.Resource(R.string.error_projects_retry)
                 }
                 mutableState.update { it.copy(error = message) }
             } finally {

@@ -3,6 +3,7 @@ package cz.trexify.timetracker.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.trexify.timetracker.data.HistoryRepository
+import cz.trexify.timetracker.ui.UiText
 import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.TimeEntriesPage
 import kotlinx.coroutines.CancellationException
@@ -26,7 +27,7 @@ data class HistoryUiState(
 
     val requiresRefresh: Boolean = true,
     val isLoadingEntries: Boolean = false,
-    val entriesError: String? = null,
+    val entriesError: UiText? = null,
 )
 
 class HistoryViewModel(

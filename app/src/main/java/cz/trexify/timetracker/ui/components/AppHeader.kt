@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.components
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +66,7 @@ internal fun AppHeaderContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "Time Tracking App",
+            text = stringResource(R.string.header_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
             color = Color.White,
@@ -74,7 +76,7 @@ internal fun AppHeaderContent(
             IconButton(onClick = { expanded = !expanded }) {
                 Icon(
                     imageVector = Icons.Default.AccountCircle,
-                    contentDescription = "Uživatelský účet",
+                    contentDescription = stringResource(R.string.account_description),
                     tint = Color.White,
                 )
             }
@@ -92,7 +94,7 @@ internal fun AppHeaderContent(
                 )
 
                 DropdownMenuItem(
-                    text = { Text("Odhlásit se") },
+                    text = { Text(stringResource(R.string.logout)) },
                     enabled = logoutEnabled,
                     onClick = {
                         expanded = false

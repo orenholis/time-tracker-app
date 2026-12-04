@@ -2,6 +2,7 @@ package cz.trexify.timetracker.ui.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cz.trexify.timetracker.ui.UiText
 import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.StatisticsRepository
 import cz.trexify.timetracker.data.TimeEntry
@@ -32,11 +33,11 @@ data class StatisticsUiState(
     val timeEntries: List<TimeEntry> = emptyList(),
     val summary: TimeSummary? = null,
     val isLoadingSummary: Boolean = false,
-    val summaryError: String? = null,
+    val summaryError: UiText? = null,
 
     val requiresRefresh: Boolean = true,
     val isLoadingEntries: Boolean = false,
-    val entriesError: String? = null,
+    val entriesError: UiText? = null,
 )
 
 class StatisticsViewModel(

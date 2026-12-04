@@ -1,5 +1,7 @@
 package cz.trexify.timetracker.ui.statistics
 
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,9 +79,9 @@ internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsView
     )
 }
 
-fun formatTime(minutes: Long): String {
-    return "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')} min";
-}
+@Composable
+fun formatTime(minutes: Long): String =
+    stringResource(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
 
 data class ProjectStatistics(
     val projectName: String,
@@ -103,14 +105,15 @@ fun StatisticsScreen(
         onFiltrationChange(period, state.filteredProjectId)
     }
 
-    val statistics = remember(state.timeEntries) {
+    val noProject = stringResource(R.string.no_project)
+    val statistics = remember(state.timeEntries, noProject) {
         state.timeEntries
             .filterNot { it.isRunning }
             .fold(mutableMapOf<Long?, ProjectStatistics>()) { accumulator, entry ->
                 val previous = accumulator[entry.projectId]
 
                 accumulator[entry.projectId] = ProjectStatistics(
-                    projectName = entry.projectName ?: "Bez projektu",
+                    projectName = entry.projectName ?: noProject,
                     entriesCount = (previous?.entriesCount ?: 0) + 1,
                     minutesSum = (previous?.minutesSum ?: 0L) + entry.durationMinutes,
                 )
@@ -152,10 +155,10 @@ fun StatisticsScreen(
         if (errors.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 errors.forEach { message ->
-                    Text(message, color = MaterialTheme.colorScheme.error)
+                    Text(message.asString(), color = MaterialTheme.colorScheme.error)
                 }
                 TextButton(onClick = onRetry, enabled = !isLoading) {
-                    Text("Zkusit znovu")
+                    Text(stringResource(R.string.retry))
                 }
             }
         }
@@ -163,7 +166,7 @@ fun StatisticsScreen(
         if (!state.isLoadingEntries && state.entriesError == null && !state.requiresRefresh) {
             if (statistics.isEmpty()) {
                 Text(
-                    text = "Pro vybrané období a projekt nejsou žádné dokončené záznamy.",
+                    text = stringResource(R.string.statistics_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -172,9 +175,9 @@ fun StatisticsScreen(
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     StatisticsTableRow(
-                        projectName = "Projekt",
-                        entries = "Záznamy",
-                        time = "Čas",
+                        projectName = stringResource(R.string.project_label),
+                        entries = stringResource(R.string.statistics_entries_column),
+                        time = stringResource(R.string.statistics_time_column),
                         textStyle = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -240,11 +243,11 @@ internal fun TimePeriodPicker(
     var expanded by remember { mutableStateOf(false) }
 
     val labels = mapOf(
-        FiltrationTimePeriod.TODAY to "Dnes",
-        FiltrationTimePeriod.YESTERDAY to "Včera",
-        FiltrationTimePeriod.LAST_7_DAYS to "Posledních 7 dní",
-        FiltrationTimePeriod.LAST_30_DAYS to "Posledních 30 dní",
-        FiltrationTimePeriod.LAST_90_DAYS to "Posledních 90 dní",
+        FiltrationTimePeriod.TODAY to stringResource(R.string.period_today),
+        FiltrationTimePeriod.YESTERDAY to stringResource(R.string.period_yesterday),
+        FiltrationTimePeriod.LAST_7_DAYS to stringResource(R.string.period_last_7_days),
+        FiltrationTimePeriod.LAST_30_DAYS to stringResource(R.string.period_last_30_days),
+        FiltrationTimePeriod.LAST_90_DAYS to stringResource(R.string.period_last_90_days),
     )
 
     ExposedDropdownMenuBox(
@@ -258,7 +261,7 @@ internal fun TimePeriodPicker(
             readOnly = true,
             enabled = enabled,
             singleLine = true,
-            label = { Text("Období") },
+            label = { Text(stringResource(R.string.period_label)) },
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(
                     expanded = expanded && enabled,

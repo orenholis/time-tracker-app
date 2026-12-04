@@ -1,4 +1,6 @@
 package cz.trexify.timetracker.ui.auth
+import androidx.compose.ui.res.stringResource
+import cz.trexify.timetracker.R
 import androidx.compose.ui.tooling.preview.Preview
 
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +55,7 @@ fun AuthContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("CRM Time Tracker", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 
         LoginForm(state.isLoading, onLogin)
 
@@ -64,13 +66,13 @@ fun AuthContent(
         val message = state.error
 
         if (message != null) {
-            Text(message, color = MaterialTheme.colorScheme.error)
+            Text(message.asString(), color = MaterialTheme.colorScheme.error)
 
             TextButton(
                 onClick = onRestoreSession,
                 enabled = !state.isLoading
             ) {
-                Text("Znovu ověřit uloženou relaci")
+                Text(stringResource(R.string.restore_session))
             }
         }
     }
@@ -84,12 +86,12 @@ private fun LoginForm(
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    Text("Přihlášení", style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.login_title), style = MaterialTheme.typography.titleLarge)
 
     OutlinedTextField(
         value = email,
         onValueChange = { email = it },
-        label = { Text("E-mail") },
+        label = { Text(stringResource(R.string.email_label)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         singleLine = true,
         enabled = !isLoading,
@@ -99,7 +101,7 @@ private fun LoginForm(
     OutlinedTextField(
         value = password,
         onValueChange = { password = it },
-        label = { Text("Heslo") },
+        label = { Text(stringResource(R.string.password_label)) },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true,
@@ -111,7 +113,7 @@ private fun LoginForm(
         onClick = { onLogin(email, password) },
         enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
     ) {
-        Text("Přihlásit se")
+        Text(stringResource(R.string.login))
     }
 }
 
