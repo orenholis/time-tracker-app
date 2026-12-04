@@ -1,5 +1,6 @@
 package cz.trexify.timetracker.ui.history
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.res.stringResource
 import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,11 +54,18 @@ internal fun HistoryRoute(container: AppContainer, userId: Long, projectsViewMod
         viewModelFactory { initializer { HistoryViewModel(container.historyRepository) } }
     }
     val model: HistoryViewModel = viewModel(key = "history:$userId", factory = factory)
+    val activity = LocalActivity.current
     val state by model.state.collectAsStateWithLifecycle()
     val projectsState by projectsViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(model) {
-        if (model.state.value.requiresRefresh) model.loadEntries()
+        model.loadIfNeeded()
+    }
+
+    DisposableEffect(model, activity) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) model.invalidate()
+        }
     }
 
     HistoryScreen(

@@ -36,6 +36,18 @@ class HistoryViewModel(
     private val mutableState = MutableStateFlow(HistoryUiState())
     val state = mutableState.asStateFlow()
     private var entriesJob: Job? = null
+    private var needsRefresh = true
+
+    fun loadIfNeeded() {
+        if (!needsRefresh) return
+
+        needsRefresh = false
+        loadEntries(page = 1)
+    }
+
+    fun invalidate() {
+        needsRefresh = true
+    }
 
     fun setFiltration(from: LocalDate?, to: LocalDate?, projectId: Long?) {
         mutableState.update {
