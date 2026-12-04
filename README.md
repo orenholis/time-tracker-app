@@ -1,6 +1,6 @@
 # CRM Time Tracker
 
-Nativní Android aplikace v Kotlinu a Jetpack Compose pro evidenci pracovního času. Obsahuje přihlášení, načítání projektů, serverový časovač a ruční zadávání záznamů. Spuštěné měření pokračuje i po zavření aplikace nebo vypnutí telefonu a po návratu se obnoví ze serveru. Historie a statistiky zatím nejsou implementované.
+Nativní Android aplikace v Kotlinu a Jetpack Compose pro evidenci pracovního času. Obsahuje přihlášení s obnovením relace, měření času, historii a statistiky. Přepínání obrazovek zajišťuje Navigation Compose. Pro vývoj a hodnocení používá přiložené mock REST API.
 
 ## Transparentnost použití AI
 
@@ -23,7 +23,9 @@ Mock automaticky vytvoří SQLite databázi ve složce `mock-api/data/`, kterou 
 
 ## Použití a konfigurace
 
-Vyberte projekt, vyplňte název a použijte **Spustit → Zastavit a uložit**, případně ručně zadejte datum a délku práce. Časovač nepodporuje pauzu a odhlášení ho nezastaví. Délku server eviduje v celých minutách.
+- **Měření:** výběr projektu, spuštění a zastavení časovače nebo ruční zadání data, délky a popisu práce. Časovač běží na serveru i po zavření aplikace nebo vypnutí telefonu; po návratu se obnoví. Nepodporuje pauzu a odhlášení ho nezastaví.
+- **Historie:** seznam záznamů s projektem, datem, délkou a poznámkou, rozbalovací filtry data a projektu a tlačítko pro načtení další stránky.
+- **Statistiky:** součty za dnešek, aktuální týden od pondělí a měsíc ze všech projektů. Graf po dnech a projektová tabulka mají vlastní filtry období a projektu. Počítají se pouze dokončené záznamy, délka se eviduje v celých minutách.
 
 Debug používá `http://10.0.2.2:8080/api/` pro spojení emulátoru s počítačem. Jinou adresu nastavte při sestavení:
 
@@ -35,7 +37,7 @@ Adresa musí končit lomítkem. Release vyžaduje HTTPS. Pro telefon přes USB p
 
 ## Náhledy a testy
 
-Náhled celé aplikace je v `ui/MainScreen.kt`. V Android Studiu zvolte **Split / Design → Build & Refresh**; API není pro náhled potřeba.
+Náhledy jsou u jednotlivých obrazovek, náhled celé aplikace v `ui/MainScreen.kt`. V Android Studiu zvolte **Split / Design → Build & Refresh**; API není pro náhled potřeba.
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
