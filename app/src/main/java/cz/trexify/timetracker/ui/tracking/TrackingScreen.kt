@@ -29,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import cz.trexify.timetracker.ui.UiText
 import cz.trexify.timetracker.AppContainer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -53,7 +52,6 @@ internal fun TrackingRoute(
     userId: Long,
     projectsViewModel: ProjectsViewModel,
     isLoading: Boolean,
-    error: UiText?,
 ) {
     val repository = container.trackingRepository
     val factory = remember(repository) {
@@ -65,7 +63,6 @@ internal fun TrackingRoute(
 
     TrackingScreen(
         isLoading = isLoading,
-        error = error,
         state = state,
         projectsState = projectsState,
         onRefresh = {
@@ -82,7 +79,6 @@ internal fun TrackingRoute(
 @Composable
 fun TrackingScreen(
     isLoading: Boolean = false,
-    error: UiText? = null,
     state: TrackingUiState = TrackingUiState(),
     projectsState: ProjectsUiState = ProjectsUiState(),
     onRefresh: (() -> Unit)? = null,
@@ -145,7 +141,7 @@ fun TrackingScreen(
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
 
-        val message = error ?: projectsState.error ?: state.refreshError ?: state.saveError
+        val message = projectsState.error ?: state.refreshError ?: state.saveError
         if (message != null) {
             Text(message.asString(), color = MaterialTheme.colorScheme.error)
 
