@@ -61,14 +61,11 @@ data class TimeSummary(
 )
 
 interface TrackingApi {
-    @GET("crm/time-tracking/meta")
-    suspend fun metadata(): TrackingMetadata
+    @GET("crm/time-tracking/meta") suspend fun metadata(): TrackingMetadata
 
-    @GET("crm/time-tracking/summary")
-    suspend fun summary(): TimeSummary
+    @GET("crm/time-tracking/summary") suspend fun summary(): TimeSummary
 
-    @POST("crm/time-entries/start")
-    suspend fun start(@Body entry: StartTimeEntry): TimeEntry
+    @POST("crm/time-entries/start") suspend fun start(@Body entry: StartTimeEntry): TimeEntry
 
     @POST("crm/time-entries/{id}/stop")
     suspend fun stop(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): TimeEntry
@@ -89,6 +86,5 @@ interface TrackingApi {
         @Query("project_id") projectId: Long? = null,
     ): TimeEntriesPage
 
-    @POST("crm/time-entries")
-    suspend fun createEntry(@Body entry: NewTimeEntry): TimeEntry
+    @POST("crm/time-entries") suspend fun createEntry(@Body entry: NewTimeEntry): TimeEntry
 }

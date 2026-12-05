@@ -1,7 +1,5 @@
 package cz.trexify.timetracker.ui.statistics
 
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -30,11 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import cz.trexify.timetracker.R
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -51,19 +51,31 @@ internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimeP
     val datePattern = stringResource(R.string.date_pattern)
     val shortDatePattern = stringResource(R.string.short_date_pattern)
     val dateFormat = remember(datePattern) { DateTimeFormatter.ofPattern(datePattern) }
-    val shortDateFormat = remember(shortDatePattern) { DateTimeFormatter.ofPattern(shortDatePattern) }
+    val shortDateFormat =
+        remember(shortDatePattern) { DateTimeFormatter.ofPattern(shortDatePattern) }
 
     LaunchedEffect(period, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.statistics_chart_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            text = stringResource(R.string.date_and_duration, selected.date.format(dateFormat), formatTime(selected.minutes)),
+            stringResource(R.string.statistics_chart_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text =
+                stringResource(
+                    R.string.date_and_duration,
+                    selected.date.format(dateFormat),
+                    formatTime(selected.minutes),
+                ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Column(
                 modifier = Modifier.height(160.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
@@ -71,11 +83,12 @@ internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimeP
                 listOf(maxMinutes, maxMinutes / 2, 0.0).forEach { minutes ->
                     val hours = minutes / 60
                     Text(
-                        text = if (hours % 1 == 0.0) {
-                            stringResource(R.string.duration_hours, hours.toLong())
-                        } else {
-                            stringResource(R.string.duration_hours_decimal, hours)
-                        },
+                        text =
+                            if (hours % 1 == 0.0) {
+                                stringResource(R.string.duration_hours, hours.toLong())
+                            } else {
+                                stringResource(R.string.duration_hours_decimal, hours)
+                            },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -85,40 +98,62 @@ internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimeP
             Box(modifier = Modifier.weight(1f)) {
                 Canvas(modifier = Modifier.fillMaxWidth().height(160.dp)) {
                     listOf(0f, size.height / 2, size.height).forEach { y ->
-                        drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                        drawLine(
+                            gridColor,
+                            Offset(0f, y),
+                            Offset(size.width, y),
+                            strokeWidth = 1.dp.toPx(),
+                        )
                     }
                 }
 
                 Row(modifier = Modifier.horizontalScroll(scroll)) {
                     days.forEach { day ->
                         val isSelected = day.date == selected.date
-                        val dayDescription = stringResource(
-                            R.string.statistics_day_description,
-                            day.date.format(dateFormat),
-                            formatTime(day.minutes),
-                        )
+                        val dayDescription =
+                            stringResource(
+                                R.string.statistics_day_description,
+                                day.date.format(dateFormat),
+                                formatTime(day.minutes),
+                            )
                         Column(
-                            modifier = Modifier.width(48.dp)
-                                .selectable(
-                                    selected = isSelected,
-                                    role = Role.Button,
-                                    onClick = { selectedDay = day.date.toEpochDay() },
-                                )
-                                .semantics {
-                                    contentDescription = dayDescription
-                                },
+                            modifier =
+                                Modifier.width(48.dp)
+                                    .selectable(
+                                        selected = isSelected,
+                                        role = Role.Button,
+                                        onClick = { selectedDay = day.date.toEpochDay() },
+                                    )
+                                    .semantics {
+                                        contentDescription = dayDescription
+                                    },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
-                                modifier = Modifier.fillMaxWidth().height(160.dp).padding(horizontal = 8.dp),
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .height(160.dp)
+                                        .padding(horizontal = 8.dp),
                                 contentAlignment = Alignment.BottomCenter,
                             ) {
                                 if (day.minutes > 0) {
                                     Box(
-                                        modifier = Modifier.fillMaxWidth()
-                                            .fillMaxHeight((day.minutes / maxMinutes).toFloat().coerceIn(0f, 1f))
-                                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                            .background(if (isSelected) barColor else inactiveBarColor),
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                                .fillMaxHeight(
+                                                    (day.minutes / maxMinutes)
+                                                        .toFloat()
+                                                        .coerceIn(0f, 1f)
+                                                )
+                                                .clip(
+                                                    RoundedCornerShape(
+                                                        topStart = 4.dp,
+                                                        topEnd = 4.dp,
+                                                    )
+                                                )
+                                                .background(
+                                                    if (isSelected) barColor else inactiveBarColor
+                                                )
                                     )
                                 }
                             }
@@ -126,7 +161,8 @@ internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimeP
                                 text = day.date.format(shortDateFormat),
                                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight =
+                                    if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             )
                         }
                     }
@@ -135,11 +171,12 @@ internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimeP
         }
 
         Text(
-            text = stringResource(
-                R.string.statistics_chart_hint,
-                days.first().date.format(dateFormat),
-                days.last().date.format(dateFormat),
-            ),
+            text =
+                stringResource(
+                    R.string.statistics_chart_hint,
+                    days.first().date.format(dateFormat),
+                    days.last().date.format(dateFormat),
+                ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -6,8 +6,12 @@ plugins {
 
 val configuredApi = providers.gradleProperty("apiBaseUrl").orNull
 val apiUrl = configuredApi ?: "http://10.0.2.2:8080/api/"
+
 require(apiUrl.endsWith("/")) { "apiBaseUrl musí končit lomítkem" }
-require(apiUrl.startsWith("http://") || apiUrl.startsWith("https://")) { "apiBaseUrl musí být HTTP(S) URL" }
+
+require(apiUrl.startsWith("http://") || apiUrl.startsWith("https://")) {
+    "apiBaseUrl musí být HTTP(S) URL"
+}
 
 android {
     namespace = "cz.trexify.timetracker"
@@ -18,7 +22,11 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "API_BASE_URL", "\"${apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField(
+            "String",
+            "API_BASE_URL",
+            "\"${apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
     }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
@@ -29,12 +37,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
-tasks.matching { it.name == "preReleaseBuild" }.configureEach {
-    doFirst { require(configuredApi?.startsWith("https://") == true) { "Release vyžaduje -PapiBaseUrl=https://…/api/" } }
-}
+tasks
+    .matching { it.name == "preReleaseBuild" }
+    .configureEach {
+        doFirst {
+            require(configuredApi?.startsWith("https://") == true) {
+                "Release vyžaduje -PapiBaseUrl=https://…/api/"
+            }
+        }
+    }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty("mockApiUrl", providers.gradleProperty("mockApiUrl").getOrElse(""))

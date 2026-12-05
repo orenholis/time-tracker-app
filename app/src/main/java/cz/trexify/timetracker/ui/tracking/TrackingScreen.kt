@@ -1,9 +1,4 @@
 package cz.trexify.timetracker.ui.tracking
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
-import androidx.compose.ui.tooling.preview.Preview
-import cz.trexify.timetracker.ui.MainScreenPreviewContent
-import cz.trexify.timetracker.ui.components.AppScreen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,18 +24,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import cz.trexify.timetracker.AppContainer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import cz.trexify.timetracker.AppContainer
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
+import cz.trexify.timetracker.ui.MainScreenPreviewContent
+import cz.trexify.timetracker.ui.components.AppScreen
 import cz.trexify.timetracker.ui.projects.ProjectsUiState
 import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.tracking.manual.ManualEntryForm
@@ -54,9 +54,10 @@ internal fun TrackingRoute(
     isLoading: Boolean,
 ) {
     val repository = container.trackingRepository
-    val factory = remember(repository) {
-        viewModelFactory { initializer { TrackingViewModel(repository) } }
-    }
+    val factory =
+        remember(repository) {
+            viewModelFactory { initializer { TrackingViewModel(repository) } }
+        }
     val model: TrackingViewModel = viewModel(key = "tracking:$userId", factory = factory)
     val state by model.state.collectAsStateWithLifecycle()
     val projectsState by projectsViewModel.state.collectAsStateWithLifecycle()
@@ -102,23 +103,29 @@ fun TrackingScreen(
     val hasTimer = state.activeTimer != null
     val showManual = manualMode && !hasTimer
     val projects = projectsState.projects.filter { it.isActive }
-    val canOperate = !isLoading && !state.isSaving && !state.isRefreshing &&
-        !state.requiresRefresh && state.savedEntry == null && projectsState.isLoaded && !projectsState.isLoading
+    val canOperate =
+        !isLoading &&
+            !state.isSaving &&
+            !state.isRefreshing &&
+            !state.requiresRefresh &&
+            state.savedEntry == null &&
+            projectsState.isLoaded &&
+            !projectsState.isLoading
 
     LaunchedEffect(state.savedEntry?.id) {
         if (state.savedEntry != null) onSaveAcknowledged()
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
+        modifier =
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier=Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             OutlinedButton(
                 onClick = { manualMode = false },
@@ -148,7 +155,11 @@ fun TrackingScreen(
             if (onRefresh != null && (state.requiresRefresh || projectsState.error != null)) {
                 OutlinedButton(
                     onClick = onRefresh,
-                    enabled = !isLoading && !state.isSaving && !state.isRefreshing && !projectsState.isLoading,
+                    enabled =
+                        !isLoading &&
+                            !state.isSaving &&
+                            !state.isRefreshing &&
+                            !projectsState.isLoading,
                 ) {
                     Text(stringResource(R.string.retry))
                 }
@@ -179,14 +190,17 @@ fun TrackingScreen(
 private fun SavedEntrySummary(entry: TimeEntry) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
-        Text(stringResource(R.string.tracking_last_saved), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.tracking_last_saved),
+            style = MaterialTheme.typography.titleSmall,
+        )
         Text(stringResource(R.string.project_and_title, entry.projectName.orEmpty(), entry.title))
         Text(
             stringResource(
                 R.string.date_and_duration,
                 entry.startedAt.take(10),
                 formatElapsedTime(entry.durationMinutes * 60_000),
-            ),
+            )
         )
 
         if (!entry.note.isNullOrBlank()) {
@@ -195,7 +209,14 @@ private fun SavedEntrySummary(entry: TimeEntry) {
     }
 }
 
-@Preview(name = "Měření s hlavičkou a navigací", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
+@Preview(
+    name = "Měření s hlavičkou a navigací",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 390,
+    heightDp = 844,
+    apiLevel = 35,
+)
 @Composable
 private fun TrackingPreview() {
     MainScreenPreviewContent(AppScreen.Tracking)

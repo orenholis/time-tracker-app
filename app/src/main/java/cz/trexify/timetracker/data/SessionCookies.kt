@@ -15,21 +15,23 @@ class SessionCookies : CookieJar {
     }
 
     @Synchronized
-    override fun loadForRequest(url: HttpUrl): List<Cookie> = listOfNotNull(
-        sessionCookie?.takeIf { it.matches(url) && it.expiresAt > System.currentTimeMillis() }
-    )
+    override fun loadForRequest(url: HttpUrl): List<Cookie> =
+        listOfNotNull(
+            sessionCookie?.takeIf { it.matches(url) && it.expiresAt > System.currentTimeMillis() }
+        )
 
     @Synchronized
     fun restore(url: HttpUrl, raw: String?) {
-        sessionCookie = raw?.let { Cookie.parse(url, it) }?.takeIf {
-            it.name == "sid" && it.expiresAt > System.currentTimeMillis()
-        }
+        sessionCookie =
+            raw?.let { Cookie.parse(url, it) }
+                ?.takeIf {
+                    it.name == "sid" && it.expiresAt > System.currentTimeMillis()
+                }
     }
 
     @Synchronized
-    fun snapshot(): String? = sessionCookie
-        ?.takeIf { it.expiresAt > System.currentTimeMillis() }
-        ?.toString()
+    fun snapshot(): String? =
+        sessionCookie?.takeIf { it.expiresAt > System.currentTimeMillis() }?.toString()
 
     @Synchronized
     fun clear() {

@@ -13,9 +13,10 @@ import cz.trexify.timetracker.ui.auth.AuthViewModel
 
 @Composable
 fun AppRoot(container: AppContainer) {
-    val authFactory = remember(container) {
-        viewModelFactory { initializer { AuthViewModel(container.authRepository) } }
-    }
+    val authFactory =
+        remember(container) {
+            viewModelFactory { initializer { AuthViewModel(container.authRepository) } }
+        }
     val auth: AuthViewModel = viewModel(factory = authFactory)
     val state by auth.state.collectAsStateWithLifecycle()
     val user = state.user

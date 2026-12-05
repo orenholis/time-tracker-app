@@ -1,16 +1,14 @@
 package cz.trexify.timetracker.ui.history
 
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -27,11 +25,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.ui.projects.ProjectsUiState
 import cz.trexify.timetracker.ui.tracking.shared.ProjectPicker
 import java.time.Instant
@@ -49,33 +49,38 @@ internal fun HistoryFilters(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val today = LocalDate.now(ZoneId.of("Europe/Prague"))
     val initialTo = state.to ?: today
-    var fromDay by rememberSaveable(state.from, state.to, state.filteredProjectId) {
-        mutableStateOf((state.from ?: initialTo.withDayOfMonth(1)).toEpochDay())
-    }
-    var toDay by rememberSaveable(state.from, state.to, state.filteredProjectId) {
-        mutableStateOf(initialTo.toEpochDay())
-    }
-    var projectId by rememberSaveable(state.from, state.to, state.filteredProjectId) {
-        mutableStateOf(state.filteredProjectId)
-    }
+    var fromDay by
+        rememberSaveable(state.from, state.to, state.filteredProjectId) {
+            mutableStateOf((state.from ?: initialTo.withDayOfMonth(1)).toEpochDay())
+        }
+    var toDay by
+        rememberSaveable(state.from, state.to, state.filteredProjectId) {
+            mutableStateOf(initialTo.toEpochDay())
+        }
+    var projectId by
+        rememberSaveable(state.from, state.to, state.filteredProjectId) {
+            mutableStateOf(state.filteredProjectId)
+        }
     val from = LocalDate.ofEpochDay(fromDay)
     val to = LocalDate.ofEpochDay(toDay)
     val invalidPeriod = to.isBefore(from)
     val project = projectsState.projects.find { it.id == projectId }
-    val expandedDescription = stringResource(
-        if (expanded) R.string.filters_expanded else R.string.filters_collapsed,
-    )
+    val expandedDescription =
+        stringResource(if (expanded) R.string.filters_expanded else R.string.filters_collapsed)
 
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
         OutlinedButton(
             onClick = { expanded = !expanded },
-            modifier = Modifier.fillMaxWidth().semantics {
-                stateDescription = expandedDescription
-            },
+            modifier =
+                Modifier.fillMaxWidth().semantics {
+                    stateDescription = expandedDescription
+                },
         ) {
             Text(stringResource(R.string.filters_label), modifier = Modifier.weight(1f))
             Icon(
-                imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                imageVector =
+                    if (expanded) Icons.Default.KeyboardArrowUp
+                    else Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
             )
         }
@@ -85,8 +90,16 @@ internal fun HistoryFilters(
                 modifier = Modifier.padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                HistoryDatePicker(label = stringResource(R.string.date_from), date = from, onDateChange = { fromDay = it.toEpochDay() })
-                HistoryDatePicker(label = stringResource(R.string.date_to), date = to, onDateChange = { toDay = it.toEpochDay() })
+                HistoryDatePicker(
+                    label = stringResource(R.string.date_from),
+                    date = from,
+                    onDateChange = { fromDay = it.toEpochDay() },
+                )
+                HistoryDatePicker(
+                    label = stringResource(R.string.date_to),
+                    date = to,
+                    onDateChange = { toDay = it.toEpochDay() },
+                )
                 ProjectPicker(
                     projects = projectsState.projects,
                     project = project,
@@ -156,9 +169,11 @@ private fun HistoryDatePicker(
     }
 
     if (showDialog) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
+        val pickerState =
+            rememberDatePickerState(
+                initialSelectedDateMillis =
+                    date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            )
         DatePickerDialog(
             onDismissRequest = { showDialog = false },
             confirmButton = {
@@ -166,7 +181,9 @@ private fun HistoryDatePicker(
                     enabled = pickerState.selectedDateMillis != null,
                     onClick = {
                         pickerState.selectedDateMillis?.let { millis ->
-                            onDateChange(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                            onDateChange(
+                                Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            )
                         }
                         showDialog = false
                     },
@@ -175,7 +192,9 @@ private fun HistoryDatePicker(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { showDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         ) {
             DatePicker(

@@ -1,7 +1,5 @@
 package cz.trexify.timetracker.ui.components
 
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,20 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cz.trexify.timetracker.ui.auth.AuthViewModel
-
-@Composable
-fun AppHeader(auth: AuthViewModel) {
-    val state by auth.state.collectAsStateWithLifecycle()
-
-    AppHeaderContent(
-        email = state.user?.email.orEmpty(),
-        logoutEnabled = !state.isLoading,
-        onLogout = auth::logout,
-    )
-}
+import cz.trexify.timetracker.R
 
 @Composable
 internal fun AppHeaderContent(
@@ -54,14 +41,16 @@ internal fun AppHeaderContent(
     var expanded by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(color = Color(0xff2e6a4f))
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            )
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 24.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(color = Color(0xff2e6a4f))
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                    )
+                )
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -87,10 +76,11 @@ internal fun AppHeaderContent(
             ) {
                 Text(
                     text = email,
-                    modifier = Modifier.padding(
-                        horizontal = 16.dp,
-                        vertical = 12.dp,
-                    ),
+                    modifier =
+                        Modifier.padding(
+                            horizontal = 16.dp,
+                            vertical = 12.dp,
+                        ),
                 )
 
                 DropdownMenuItem(

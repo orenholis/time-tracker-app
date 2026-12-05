@@ -10,23 +10,20 @@ data class User(
     val id: Long,
     val email: String,
     val name: String?,
-    val surname: String?
+    val surname: String?,
 )
 
 data class Session(val user: User)
 
 data class Credentials(
     val email: String,
-    val password: String
+    val password: String,
 )
 
 interface AuthApi {
-    @POST("session")
-    suspend fun login(@Body credentials: Credentials): Session
+    @POST("session") suspend fun login(@Body credentials: Credentials): Session
 
-    @GET("session")
-    suspend fun session(): Session
+    @GET("session") suspend fun session(): Session
 
-    @DELETE("session")
-    suspend fun logout(): Response<Unit>
+    @DELETE("session") suspend fun logout(): Response<Unit>
 }

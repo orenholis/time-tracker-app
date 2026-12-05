@@ -2,12 +2,12 @@ package cz.trexify.timetracker.ui.tracking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cz.trexify.timetracker.ui.UiText
-import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.data.TrackingRepository
+import cz.trexify.timetracker.ui.UiText
+import cz.trexify.timetracker.ui.errorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,9 +25,7 @@ data class TrackingUiState(
     val lastSavedEntry: TimeEntry? = null,
 )
 
-class TrackingViewModel(
-    private val repository: TrackingRepository,
-) : ViewModel() {
+class TrackingViewModel(private val repository: TrackingRepository) : ViewModel() {
     private val mutableState = MutableStateFlow(TrackingUiState())
     val state = mutableState.asStateFlow()
 
@@ -42,7 +40,9 @@ class TrackingViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                mutableState.update { it.copy(refreshError = errorMessage(error), requiresRefresh = true) }
+                mutableState.update {
+                    it.copy(refreshError = errorMessage(error), requiresRefresh = true)
+                }
             } finally {
                 mutableState.update { it.copy(isRefreshing = false) }
             }
@@ -64,7 +64,9 @@ class TrackingViewModel(
 
         runOperation(reconcileTimer = true) {
             val saved = repository.stop(active.id)
-            mutableState.update { it.copy(activeTimer = null, savedEntry = saved, lastSavedEntry = saved) }
+            mutableState.update {
+                it.copy(activeTimer = null, savedEntry = saved, lastSavedEntry = saved)
+            }
         }
     }
 
@@ -113,11 +115,12 @@ class TrackingViewModel(
     private suspend fun refreshMetadata() {
         val previous = state.value.activeTimer
         val metadata = repository.metadata()
-        val stopped = if (previous != null && metadata.activeTimer == null) {
-            repository.findEntry(previous)?.takeUnless { it.isRunning }
-        } else {
-            null
-        }
+        val stopped =
+            if (previous != null && metadata.activeTimer == null) {
+                repository.findEntry(previous)?.takeUnless { it.isRunning }
+            } else {
+                null
+            }
 
         mutableState.update {
             it.copy(

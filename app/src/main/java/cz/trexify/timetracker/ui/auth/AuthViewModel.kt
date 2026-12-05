@@ -8,13 +8,13 @@ import cz.trexify.timetracker.data.AuthRepository
 import cz.trexify.timetracker.data.User
 import cz.trexify.timetracker.data.ValidationException
 import cz.trexify.timetracker.ui.UiText
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
-import java.io.IOException
 
 data class AuthUiState(
     val user: User? = null,
@@ -71,24 +71,28 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         }
     }
 
-    private fun errorMessage(error: Exception): UiText = when (error) {
-        is HttpException -> {
-            if (error.code() == 401) UiText.Resource(R.string.error_wrong_credentials)
-            else runCatching {
-                JsonParser
-                    .parseString(error.response()?.errorBody()?.string())
-                    .asJsonObject["error"]
-                    .asString
-            }.getOrNull()?.let { UiText.Dynamic(it) }
-                ?: UiText.Resource(R.string.error_auth_api, listOf(error.code()))
+    private fun errorMessage(error: Exception): UiText =
+        when (error) {
+            is HttpException -> {
+                if (error.code() == 401) UiText.Resource(R.string.error_wrong_credentials)
+                else
+                    runCatching {
+                        JsonParser.parseString(error.response()?.errorBody()?.string())
+                            .asJsonObject["error"]
+                            .asString
+                    }
+                        .getOrNull()
+                        ?.let { UiText.Dynamic(it) }
+                        ?: UiText.Resource(R.string.error_auth_api, listOf(error.code()))
+            }
+
+            is IOException -> UiText.Resource(R.string.error_auth_connection)
+
+            is ValidationException -> UiText.Resource(error.messageId)
+            is IllegalArgumentException ->
+                error.message?.let { UiText.Dynamic(it) }
+                    ?: UiText.Resource(R.string.error_auth_input)
+
+            else -> UiText.Resource(R.string.error_auth_retry)
         }
-
-        is IOException -> UiText.Resource(R.string.error_auth_connection)
-
-        is ValidationException -> UiText.Resource(error.messageId)
-        is IllegalArgumentException -> error.message?.let { UiText.Dynamic(it) }
-            ?: UiText.Resource(R.string.error_auth_input)
-
-        else -> UiText.Resource(R.string.error_auth_retry)
-    }
 }

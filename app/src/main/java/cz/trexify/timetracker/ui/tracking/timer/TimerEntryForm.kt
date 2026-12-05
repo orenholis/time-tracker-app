@@ -1,7 +1,5 @@
 package cz.trexify.timetracker.ui.tracking.timer
 
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -34,13 +33,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.data.StartTimeEntry
 import cz.trexify.timetracker.data.TimeEntry
+import cz.trexify.timetracker.ui.tracking.formatElapsedTime
 import cz.trexify.timetracker.ui.tracking.shared.DiscardDraftButton
 import cz.trexify.timetracker.ui.tracking.shared.EntryDetails
 import cz.trexify.timetracker.ui.tracking.shared.rememberEntryDraft
-import cz.trexify.timetracker.ui.tracking.formatElapsedTime
 import cz.trexify.timetracker.ui.tracking.timerElapsedMillis
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -57,7 +57,12 @@ internal fun TimerEntryForm(
         if (activeTimer != null) {
             EntryDetails(
                 projects = projects,
-                project = Project(activeTimer.projectId ?: 0, activeTimer.projectName ?: stringResource(R.string.no_project), true),
+                project =
+                    Project(
+                        activeTimer.projectId ?: 0,
+                        activeTimer.projectName ?: stringResource(R.string.no_project),
+                        true,
+                    ),
                 title = activeTimer.title,
                 note = activeTimer.note.orEmpty(),
                 enabled = false,
@@ -81,7 +86,13 @@ internal fun TimerEntryForm(
 
             TimerControls(null, enabled && project != null && draft.hasValidTitle) {
                 val selected = project ?: return@TimerControls
-                onStart(StartTimeEntry(selected.id, draft.title.trim(), draft.note.trim().ifBlank { null }))
+                onStart(
+                    StartTimeEntry(
+                        selected.id,
+                        draft.title.trim(),
+                        draft.note.trim().ifBlank { null },
+                    )
+                )
             }
 
             if (draft.hasChanges) {
@@ -95,7 +106,9 @@ internal fun TimerEntryForm(
 private fun TimerControls(timer: TimeEntry?, enabled: Boolean, onClick: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableStateOf(Instant.now()) }
-    val action = if (timer != null) stringResource(R.string.stop_timer) else stringResource(R.string.start_timer)
+    val action =
+        if (timer != null) stringResource(R.string.stop_timer)
+        else stringResource(R.string.start_timer)
 
     LaunchedEffect(timer, lifecycle) {
         if (timer == null) return@LaunchedEffect
@@ -109,9 +122,7 @@ private fun TimerControls(timer: TimeEntry?, enabled: Boolean, onClick: () -> Un
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -120,15 +131,13 @@ private fun TimerControls(timer: TimeEntry?, enabled: Boolean, onClick: () -> Un
             enabled = enabled,
             shape = CircleShape,
             contentPadding = PaddingValues(0.dp),
-            modifier = Modifier
-                .size(96.dp)
-                .semantics { contentDescription = action },
+            modifier = Modifier.size(96.dp).semantics { contentDescription = action },
         ) {
             if (timer != null) {
                 Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .background(LocalContentColor.current, RoundedCornerShape(2.dp)),
+                    modifier =
+                        Modifier.size(22.dp)
+                            .background(LocalContentColor.current, RoundedCornerShape(2.dp))
                 )
             } else {
                 Icon(

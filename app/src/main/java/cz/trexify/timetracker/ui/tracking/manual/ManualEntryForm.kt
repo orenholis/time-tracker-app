@@ -1,7 +1,5 @@
 package cz.trexify.timetracker.ui.tracking.manual
 
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,14 +15,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.NewTimeEntry
 import cz.trexify.timetracker.data.Project
+import cz.trexify.timetracker.ui.tracking.manualDurationMillis
 import cz.trexify.timetracker.ui.tracking.shared.DiscardDraftButton
 import cz.trexify.timetracker.ui.tracking.shared.EntryDetails
 import cz.trexify.timetracker.ui.tracking.shared.rememberEntryDraft
-import cz.trexify.timetracker.ui.tracking.manualDurationMillis
 import java.time.LocalDate
 import java.time.ZoneId
 

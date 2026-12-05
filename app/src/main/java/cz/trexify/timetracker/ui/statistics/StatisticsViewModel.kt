@@ -2,15 +2,19 @@ package cz.trexify.timetracker.ui.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cz.trexify.timetracker.ui.UiText
-import cz.trexify.timetracker.ui.errorMessage
 import cz.trexify.timetracker.data.StatisticsRepository
 import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.data.TimeSummary
+import cz.trexify.timetracker.ui.UiText
+import cz.trexify.timetracker.ui.errorMessage
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import kotlin.math.ceil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -18,30 +22,24 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
-import kotlin.math.ceil
+import kotlinx.coroutines.withContext
 
 enum class FiltrationTimePeriod {
     TODAY,
     YESTERDAY,
     LAST_7_DAYS,
     LAST_30_DAYS,
-    LAST_90_DAYS
+    LAST_90_DAYS,
 }
 
 data class StatisticsUiState(
     val filteredProjectId: Long? = null,
     val filteredTimePeriod: FiltrationTimePeriod = FiltrationTimePeriod.LAST_90_DAYS,
-
     val timeEntries: List<TimeEntry> = emptyList(),
     val statistics: StatisticsData = StatisticsData(),
     val summary: TimeSummary? = null,
     val isLoadingSummary: Boolean = false,
     val summaryError: UiText? = null,
-
     val requiresRefresh: Boolean = true,
     val isLoadingEntries: Boolean = false,
     val entriesError: UiText? = null,
@@ -84,13 +82,17 @@ class StatisticsViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                mutableState.update { it.copy(summaryError = errorMessage(error), isLoadingSummary = false) }
+                mutableState.update {
+                    it.copy(summaryError = errorMessage(error), isLoadingSummary = false)
+                }
             }
         }
     }
 
     fun setFiltration(timePeriod: FiltrationTimePeriod, projectId: Long?) {
-        mutableState.update { it.copy(filteredTimePeriod = timePeriod, filteredProjectId = projectId) }
+        mutableState.update {
+            it.copy(filteredTimePeriod = timePeriod, filteredProjectId = projectId)
+        }
         loadEntries()
     }
 
@@ -113,10 +115,12 @@ class StatisticsViewModel(
 
         entriesJob = viewModelScope.launch {
             try {
-                val entries = repository.entries(period.start, period.endInclusive, filters.filteredProjectId)
-                val statistics = withContext(calculationDispatcher) {
-                    calculateStatistics(entries, filters.filteredTimePeriod, today)
-                }
+                val entries =
+                    repository.entries(period.start, period.endInclusive, filters.filteredProjectId)
+                val statistics =
+                    withContext(calculationDispatcher) {
+                        calculateStatistics(entries, filters.filteredTimePeriod, today)
+                    }
                 currentCoroutineContext().ensureActive()
                 mutableState.update {
                     it.copy(
@@ -140,12 +144,14 @@ class StatisticsViewModel(
 
 internal fun FiltrationTimePeriod.dateRange(today: LocalDate): ClosedRange<LocalDate> {
     val to = if (this == FiltrationTimePeriod.YESTERDAY) today.minusDays(1) else today
-    val from = when (this) {
-        FiltrationTimePeriod.TODAY, FiltrationTimePeriod.YESTERDAY -> to
-        FiltrationTimePeriod.LAST_7_DAYS -> to.minusDays(6)
-        FiltrationTimePeriod.LAST_30_DAYS -> to.minusDays(29)
-        FiltrationTimePeriod.LAST_90_DAYS -> to.minusDays(89)
-    }
+    val from =
+        when (this) {
+            FiltrationTimePeriod.TODAY,
+            FiltrationTimePeriod.YESTERDAY -> to
+            FiltrationTimePeriod.LAST_7_DAYS -> to.minusDays(6)
+            FiltrationTimePeriod.LAST_30_DAYS -> to.minusDays(29)
+            FiltrationTimePeriod.LAST_90_DAYS -> to.minusDays(89)
+        }
     return from..to
 }
 
@@ -166,18 +172,23 @@ internal fun calculateStatistics(
     period: FiltrationTimePeriod,
     today: LocalDate,
 ): StatisticsData {
-    val projects = entries.filterNot { it.isRunning }
-        .fold(mutableMapOf<Long?, ProjectStatistics>()) { accumulator, entry ->
-            val previous = accumulator[entry.projectId]
+    val projects =
+        entries
+            .filterNot { it.isRunning }
+            .fold(mutableMapOf<Long?, ProjectStatistics>()) { accumulator, entry ->
+                val previous = accumulator[entry.projectId]
 
-            accumulator[entry.projectId] = ProjectStatistics(
-                projectName = entry.projectName,
-                entriesCount = (previous?.entriesCount ?: 0) + 1,
-                minutesSum = (previous?.minutesSum ?: 0L) + entry.durationMinutes,
-            )
+                accumulator[entry.projectId] =
+                    ProjectStatistics(
+                        projectName = entry.projectName,
+                        entriesCount = (previous?.entriesCount ?: 0) + 1,
+                        minutesSum = (previous?.minutesSum ?: 0L) + entry.durationMinutes,
+                    )
 
-            accumulator
-        }.values.sortedBy { it.projectName?.lowercase().orEmpty() }
+                accumulator
+            }
+            .values
+            .sortedBy { it.projectName?.lowercase().orEmpty() }
     val days = dailyWorkTime(entries, period, today)
     val chartMaxMinutes = (ceil(days.maxOf { it.minutes } / 60.0) * 60).coerceAtLeast(60.0)
 
@@ -192,9 +203,16 @@ internal fun dailyWorkTime(
     today: LocalDate,
 ): List<DailyWorkTime> {
     val range = period.dateRange(today)
-    val byDate = entries.filterNot { it.isRunning }.mapNotNull { entry ->
-        entryDate(entry.startedAt)?.takeIf { it in range }?.let { it to entry.durationMinutes }
-    }.groupBy({ it.first }, { it.second }).mapValues { (_, minutes) -> minutes.sum() }
+    val byDate =
+        entries
+            .filterNot { it.isRunning }
+            .mapNotNull { entry ->
+                entryDate(entry.startedAt)
+                    ?.takeIf { it in range }
+                    ?.let { it to entry.durationMinutes }
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, minutes) -> minutes.sum() }
 
     return List(ChronoUnit.DAYS.between(range.start, range.endInclusive).toInt() + 1) { offset ->
         val date = range.start.plusDays(offset.toLong())
@@ -204,6 +222,7 @@ internal fun dailyWorkTime(
 
 private fun entryDate(value: String): LocalDate? = runCatching {
     OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Europe/Prague")).toLocalDate()
-}.getOrElse {
-    runCatching { LocalDate.parse(value.take(10)) }.getOrNull()
 }
+    .getOrElse {
+        runCatching { LocalDate.parse(value.take(10)) }.getOrNull()
+    }

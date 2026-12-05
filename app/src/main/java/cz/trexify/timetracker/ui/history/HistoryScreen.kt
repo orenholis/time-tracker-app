@@ -1,8 +1,6 @@
 package cz.trexify.timetracker.ui.history
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.trexify.timetracker.AppContainer
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.TimeEntry
 import cz.trexify.timetracker.ui.MainScreenPreviewContent
 import cz.trexify.timetracker.ui.components.AppScreen
@@ -49,10 +49,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-internal fun HistoryRoute(container: AppContainer, userId: Long, projectsViewModel: ProjectsViewModel) {
-    val factory = remember(container) {
-        viewModelFactory { initializer { HistoryViewModel(container.historyRepository) } }
-    }
+internal fun HistoryRoute(
+    container: AppContainer,
+    userId: Long,
+    projectsViewModel: ProjectsViewModel,
+) {
+    val factory =
+        remember(container) {
+            viewModelFactory { initializer { HistoryViewModel(container.historyRepository) } }
+        }
     val model: HistoryViewModel = viewModel(key = "history:$userId", factory = factory)
     val activity = LocalActivity.current
     val state by model.state.collectAsStateWithLifecycle()
@@ -100,7 +105,7 @@ fun HistoryScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         if (errors.isNotEmpty()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)
             ) {
                 HistoryError(
                     message = errors.map { it.asString() }.joinToString("\n"),
@@ -139,14 +144,18 @@ fun HistoryScreen(
                                 enabled = !state.isLoadingEntries,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(if (state.isLoadingEntries) stringResource(R.string.loading) else stringResource(R.string.load_more))
+                                Text(
+                                    if (state.isLoadingEntries) stringResource(R.string.loading)
+                                    else stringResource(R.string.load_more)
+                                )
                             }
                         }
                         state.isLoadingEntries -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                        !state.requiresRefresh && state.entriesError == null && entries.isEmpty() -> Text(
-                            text = stringResource(R.string.history_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        !state.requiresRefresh && state.entriesError == null && entries.isEmpty() ->
+                            Text(
+                                text = stringResource(R.string.history_empty),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                     }
                 }
             }
@@ -157,8 +166,9 @@ fun HistoryScreen(
 @Composable
 internal fun HistoryEntryRow(entry: TimeEntry) {
     val datePattern = stringResource(R.string.date_pattern)
-    val date = remember(entry.startedAt, datePattern) { formatHistoryDate(entry.startedAt, datePattern) }
-        ?: stringResource(R.string.unknown_date)
+    val date =
+        remember(entry.startedAt, datePattern) { formatHistoryDate(entry.startedAt, datePattern) }
+            ?: stringResource(R.string.unknown_date)
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -181,7 +191,9 @@ internal fun HistoryEntryRow(entry: TimeEntry) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = entry.projectName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.no_project),
+                    text =
+                        entry.projectName?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.no_project),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -193,10 +205,14 @@ internal fun HistoryEntryRow(entry: TimeEntry) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = if (entry.isRunning) stringResource(R.string.entry_running) else formatTime(entry.durationMinutes),
+                    text =
+                        if (entry.isRunning) stringResource(R.string.entry_running)
+                        else formatTime(entry.durationMinutes),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (entry.isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    color =
+                        if (entry.isRunning) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.End,
                 )
                 Text(
@@ -208,27 +224,44 @@ internal fun HistoryEntryRow(entry: TimeEntry) {
             }
         }
 
-        entry.note?.takeIf { it.isNotBlank() }?.let { note ->
-            Text(
-                text = note,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        entry.note
+            ?.takeIf { it.isNotBlank() }
+            ?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
     }
 }
 
 private fun formatHistoryDate(value: String, pattern: String): String? {
     val date = runCatching {
         OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Europe/Prague")).toLocalDate()
-    }.getOrElse {
-        runCatching { LocalDateTime.parse(value).toLocalDate() }.getOrNull()
     }
+        .getOrElse {
+            runCatching { LocalDateTime.parse(value).toLocalDate() }.getOrNull()
+        }
     return date?.format(DateTimeFormatter.ofPattern(pattern))
 }
 
-@Preview(name = "Historie s hlavičkou a navigací", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
-@Preview(name = "Historie na menším displeji", showBackground = true, widthDp = 320, heightDp = 640, fontScale = 1.3f, apiLevel = 35)
+@Preview(
+    name = "Historie s hlavičkou a navigací",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 390,
+    heightDp = 844,
+    apiLevel = 35,
+)
+@Preview(
+    name = "Historie na menším displeji",
+    showBackground = true,
+    widthDp = 320,
+    heightDp = 640,
+    fontScale = 1.3f,
+    apiLevel = 35,
+)
 @Composable
 private fun HistoryPreview() {
     MainScreenPreviewContent(AppScreen.History)

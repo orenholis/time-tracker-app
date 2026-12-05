@@ -1,7 +1,5 @@
 package cz.trexify.timetracker.ui.tracking.shared
 
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,11 +27,13 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.Project
 
 @Composable
@@ -94,7 +94,10 @@ internal fun ProjectPicker(
         modifier = Modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
-            value = project?.name ?: if (onAllProjectsSelected != null) stringResource(R.string.all_projects) else "",
+            value =
+                project?.name
+                    ?: if (onAllProjectsSelected != null) stringResource(R.string.all_projects)
+                    else "",
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
@@ -104,9 +107,9 @@ internal fun ProjectPicker(
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled)
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enabled),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enabled),
         )
 
         ExposedDropdownMenu(
@@ -167,15 +170,23 @@ internal class EntryDraft(projectId: Long? = null, title: String = "", note: Str
     }
 
     companion object {
-        val Saver = listSaver<EntryDraft, Any>(
-            save = { listOf(it.projectId ?: 0L, it.title, it.note) },
-            restore = { EntryDraft((it[0] as Long).takeIf { id -> id != 0L }, it[1] as String, it[2] as String) },
-        )
+        val Saver =
+            listSaver<EntryDraft, Any>(
+                save = { listOf(it.projectId ?: 0L, it.title, it.note) },
+                restore = {
+                    EntryDraft(
+                        (it[0] as Long).takeIf { id -> id != 0L },
+                        it[1] as String,
+                        it[2] as String,
+                    )
+                },
+            )
     }
 }
 
 @Composable
-internal fun rememberEntryDraft(): EntryDraft = rememberSaveable(saver = EntryDraft.Saver) { EntryDraft() }
+internal fun rememberEntryDraft(): EntryDraft =
+    rememberSaveable(saver = EntryDraft.Saver) { EntryDraft() }
 
 @Composable
 internal fun DiscardDraftButton(enabled: Boolean, onDiscard: () -> Unit) {
@@ -191,10 +202,12 @@ internal fun DiscardDraftButton(enabled: Boolean, onDiscard: () -> Unit) {
             title = { Text(stringResource(R.string.discard_title)) },
             text = { Text(stringResource(R.string.discard_description)) },
             confirmButton = {
-                TextButton(onClick = {
-                    onDiscard()
-                    showDialog = false
-                }) {
+                TextButton(
+                    onClick = {
+                        onDiscard()
+                        showDialog = false
+                    }
+                ) {
                     Text(stringResource(R.string.discard))
                 }
             },

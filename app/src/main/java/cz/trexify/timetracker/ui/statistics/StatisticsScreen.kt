@@ -1,9 +1,6 @@
 package cz.trexify.timetracker.ui.statistics
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.res.stringResource
-import cz.trexify.timetracker.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -48,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.trexify.timetracker.AppContainer
+import cz.trexify.timetracker.R
 import cz.trexify.timetracker.data.Project
 import cz.trexify.timetracker.ui.MainScreenPreviewContent
 import cz.trexify.timetracker.ui.components.AppScreen
@@ -56,10 +56,15 @@ import cz.trexify.timetracker.ui.projects.ProjectsViewModel
 import cz.trexify.timetracker.ui.tracking.shared.ProjectPicker
 
 @Composable
-internal fun StatisticsRoute(container: AppContainer, userId: Long, projectsViewModel: ProjectsViewModel) {
-    val factory = remember(container) {
-        viewModelFactory { initializer { StatisticsViewModel(container.statisticsRepository) } }
-    }
+internal fun StatisticsRoute(
+    container: AppContainer,
+    userId: Long,
+    projectsViewModel: ProjectsViewModel,
+) {
+    val factory =
+        remember(container) {
+            viewModelFactory { initializer { StatisticsViewModel(container.statisticsRepository) } }
+        }
     val model: StatisticsViewModel = viewModel(key = "statistics:$userId", factory = factory)
     val activity = LocalActivity.current
     val state by model.state.collectAsStateWithLifecycle()
@@ -110,13 +115,14 @@ fun StatisticsScreen(
     val statistics = state.statistics
 
     val isLoading = state.isLoadingEntries || projectsState.isLoading || state.isLoadingSummary
-    val errors = listOfNotNull(projectsState.error, state.entriesError, state.summaryError).distinct()
+    val errors =
+        listOfNotNull(projectsState.error, state.entriesError, state.summaryError).distinct()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
+        modifier =
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         StatisticsSummary(summary = state.summary)
@@ -229,13 +235,14 @@ internal fun TimePeriodPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    val labels = mapOf(
-        FiltrationTimePeriod.TODAY to stringResource(R.string.period_today),
-        FiltrationTimePeriod.YESTERDAY to stringResource(R.string.period_yesterday),
-        FiltrationTimePeriod.LAST_7_DAYS to stringResource(R.string.period_last_7_days),
-        FiltrationTimePeriod.LAST_30_DAYS to stringResource(R.string.period_last_30_days),
-        FiltrationTimePeriod.LAST_90_DAYS to stringResource(R.string.period_last_90_days),
-    )
+    val labels =
+        mapOf(
+            FiltrationTimePeriod.TODAY to stringResource(R.string.period_today),
+            FiltrationTimePeriod.YESTERDAY to stringResource(R.string.period_yesterday),
+            FiltrationTimePeriod.LAST_7_DAYS to stringResource(R.string.period_last_7_days),
+            FiltrationTimePeriod.LAST_30_DAYS to stringResource(R.string.period_last_30_days),
+            FiltrationTimePeriod.LAST_90_DAYS to stringResource(R.string.period_last_90_days),
+        )
 
     ExposedDropdownMenuBox(
         expanded = expanded && enabled,
@@ -250,16 +257,14 @@ internal fun TimePeriodPicker(
             singleLine = true,
             label = { Text(stringResource(R.string.period_label)) },
             trailingIcon = {
-                ExposedDropdownMenuDefaults.TrailingIcon(
-                    expanded = expanded && enabled,
-                )
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded && enabled)
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(
-                    MenuAnchorType.PrimaryNotEditable,
-                    enabled = enabled,
-                ),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .menuAnchor(
+                        MenuAnchorType.PrimaryNotEditable,
+                        enabled = enabled,
+                    ),
         )
 
         ExposedDropdownMenu(
@@ -276,11 +281,12 @@ internal fun TimePeriodPicker(
                             text = labels.getValue(item),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (isSelected) {
-                                FontWeight.SemiBold
-                            } else {
-                                FontWeight.Normal
-                            },
+                            fontWeight =
+                                if (isSelected) {
+                                    FontWeight.SemiBold
+                                } else {
+                                    FontWeight.Normal
+                                },
                         )
                     },
                     trailingIcon = {
@@ -292,9 +298,10 @@ internal fun TimePeriodPicker(
                             )
                         }
                     },
-                    modifier = Modifier.semantics {
-                        selected = isSelected
-                    },
+                    modifier =
+                        Modifier.semantics {
+                            selected = isSelected
+                        },
                     onClick = {
                         onPeriodChange(item)
                         expanded = false
@@ -305,8 +312,22 @@ internal fun TimePeriodPicker(
     }
 }
 
-@Preview(name = "Statistiky s hlavičkou a navigací", showBackground = true, showSystemUi = true, widthDp = 390, heightDp = 844, apiLevel = 35)
-@Preview(name = "Statistiky na menším displeji", showBackground = true, widthDp = 320, heightDp = 640, fontScale = 1.3f, apiLevel = 35)
+@Preview(
+    name = "Statistiky s hlavičkou a navigací",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 390,
+    heightDp = 844,
+    apiLevel = 35,
+)
+@Preview(
+    name = "Statistiky na menším displeji",
+    showBackground = true,
+    widthDp = 320,
+    heightDp = 640,
+    fontScale = 1.3f,
+    apiLevel = 35,
+)
 @Composable
 private fun StatisticsPreview() {
     MainScreenPreviewContent(AppScreen.Statistics)
