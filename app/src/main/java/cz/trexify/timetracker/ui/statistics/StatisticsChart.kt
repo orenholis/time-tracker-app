@@ -2,6 +2,7 @@ package cz.trexify.timetracker.ui.statistics
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,12 +28,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,15 +44,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.trexify.timetracker.R
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimePeriod) {
     val days = statistics.days
     if (days.isEmpty()) return
-    var selectedDay by rememberSaveable(period) { mutableStateOf(days.last().date.toEpochDay()) }
+    val initialDay = days.lastOrNull { it.minutes > 0 } ?: days.last()
+    var selectedDay by rememberSaveable(period, days) {
+        mutableStateOf(initialDay.date.toEpochDay())
+    }
     val selected = days.find { it.date.toEpochDay() == selectedDay } ?: days.last()
     val maxMinutes = statistics.chartMaxMinutes
     val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val dayWidth = with(LocalDensity.current) { 48.dp.toPx() }
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val barColor = MaterialTheme.colorScheme.primary
     val inactiveBarColor = barColor.copy(alpha = 0.55f)
@@ -54,13 +68,39 @@ internal fun StatisticsChart(statistics: StatisticsData, period: FiltrationTimeP
     val shortDateFormat =
         remember(shortDatePattern) { DateTimeFormatter.ofPattern(shortDatePattern) }
 
-    LaunchedEffect(period, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    LaunchedEffect(period, days, scroll.maxValue, dayWidth) {
+        val index = days.indexOf(initialDay)
+        val viewportWidth = days.size * dayWidth - scroll.maxValue
+        val position = ((index + 0.5f) * dayWidth - viewportWidth / 2).toInt()
+        scroll.scrollTo(position.coerceIn(0, scroll.maxValue))
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.statistics_chart_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.statistics_chart_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                enabled = scroll.canScrollBackward,
+                onClick = { scope.launch { scroll.animateScrollBy(-7 * dayWidth) } },
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    stringResource(R.string.statistics_chart_previous),
+                )
+            }
+            IconButton(
+                enabled = scroll.canScrollForward,
+                onClick = { scope.launch { scroll.animateScrollBy(7 * dayWidth) } },
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    stringResource(R.string.statistics_chart_next),
+                )
+            }
+        }
         Text(
             text =
                 stringResource(

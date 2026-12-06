@@ -101,4 +101,6 @@
     <string name="validation_duration">Neplatná délka záznamu.</string>
     <string name="validation_project_required">Vyber projekt.</string>
     <string name="validation_title">Název musí mít 1 až 255 znaků.</string>
+    <string name="statistics_chart_previous">Předchozí dny</string>
+    <string name="statistics_chart_next">Následující dny</string>
 </resources>
