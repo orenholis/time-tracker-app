@@ -1,4 +1,8 @@
 <resources>
+    <string name="local_network_title">Přístup k místní síti</string>
+    <string name="local_network_description">Pro připojení k serveru v místní síti je potřeba povolit přístup. Pokud jste oprávnění zamítli, můžete ho povolit v nastavení aplikace.</string>
+    <string name="local_network_allow">Povolit přístup</string>
+    <string name="open_settings">Otevřít nastavení</string>
     <string name="app_name">CRM Time Tracker</string>
     <string name="header_title">Time Tracking App</string>
     <string name="account_description">Uživatelský účet</string>

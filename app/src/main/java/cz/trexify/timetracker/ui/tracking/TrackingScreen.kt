@@ -94,7 +94,7 @@ fun TrackingScreen(
 
         LaunchedEffect(lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                refresh?.invoke()
+                refresh()
             }
         }
     }

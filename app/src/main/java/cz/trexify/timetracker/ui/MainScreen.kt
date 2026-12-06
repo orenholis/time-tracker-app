@@ -83,7 +83,7 @@ fun MainScreen(
         header = {
             Column {
                 AppHeaderContent(
-                    email = authState.user?.email.orEmpty(),
+                    email = authState.user.email,
                     logoutEnabled = !authState.isLoading,
                     onLogout = onLogout,
                 )
